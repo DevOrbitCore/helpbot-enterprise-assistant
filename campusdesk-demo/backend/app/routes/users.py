@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
@@ -18,7 +18,7 @@ class UserCreateRequest(BaseModel):
     username: str = Field(..., min_length=3, max_length=64)
     email: str = Field(..., min_length=5, max_length=160)
     password: str = Field(..., min_length=8, max_length=128)
-    role: str = Field(..., regex="^(hod|professor|student)$")
+    role: Literal["hod", "professor", "student"]
     full_name: str = Field(..., min_length=2, max_length=120)
     department_id: int | None = None
     is_active: bool = True
@@ -30,7 +30,7 @@ class UserCreateRequest(BaseModel):
 class UserUpdateRequest(BaseModel):
     email: str | None = Field(default=None, min_length=5, max_length=160)
     full_name: str | None = Field(default=None, min_length=2, max_length=120)
-    role: str | None = Field(default=None, regex="^(hod|professor|student)$")
+    role: Literal["hod", "professor", "student"] | None = None
     department_id: int | None = None
     is_active: bool | None = None
 

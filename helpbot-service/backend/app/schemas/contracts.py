@@ -20,11 +20,11 @@ class PageFieldMeta(BaseModel):
 class PageSnapshot(BaseModel):
     """Dynamic, sanitized structural snapshot of the currently displayed ERP screen."""
 
-    headings: list[str] = Field(default_factory=list, max_items=25)
-    fields: list[PageFieldMeta] = Field(default_factory=list, max_items=40)
-    actions: list[str] = Field(default_factory=list, max_items=30)
-    tables: list[list[str]] = Field(default_factory=list, max_items=10)
-    status_badges: list[str] = Field(default_factory=list, max_items=20)
+    headings: list[str] = Field(default_factory=list, max_length=25)
+    fields: list[PageFieldMeta] = Field(default_factory=list, max_length=40)
+    actions: list[str] = Field(default_factory=list, max_length=30)
+    tables: list[list[str]] = Field(default_factory=list, max_length=10)
+    status_badges: list[str] = Field(default_factory=list, max_length=20)
     workflow_state: str = Field(default="", max_length=160)
 
 

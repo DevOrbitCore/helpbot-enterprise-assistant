@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import secrets
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
@@ -34,7 +34,7 @@ class SimulatedPaymentRequest(BaseModel):
     """Simulated demo payment request. Never accepts or stores real card/CVV/bank data."""
 
     amount: float = Field(..., gt=0)
-    outcome: str = Field(default="success", regex="^(success|failure)$")
+    outcome: Literal["success", "failure"] = "success"
 
 
 @router.get("")

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
@@ -24,7 +24,7 @@ class CourseCreateRequest(BaseModel):
     academic_year: str = Field(default="2026-2027", max_length=40)
     duration: str = Field(default="16 Weeks", max_length=60)
     learning_material: str = Field(default="", max_length=4000)
-    status: str = Field(default="Published", regex="^(Draft|Published|Archived)$")
+    status: Literal["Draft", "Published", "Archived"] = "Published"
 
 
 class CourseUpdateRequest(BaseModel):
@@ -35,20 +35,20 @@ class CourseUpdateRequest(BaseModel):
     academic_year: str | None = Field(default=None, max_length=40)
     duration: str | None = Field(default=None, max_length=60)
     learning_material: str | None = Field(default=None, max_length=4000)
-    status: str | None = Field(default=None, regex="^(Draft|Published|Archived)$")
+    status: Literal["Draft", "Published", "Archived"] | None = None
 
 
 class ActivityCreateRequest(BaseModel):
     title: str = Field(..., min_length=3, max_length=160)
     instructions: str = Field(default="", max_length=2000)
-    questions: list[str] = Field(..., min_items=1)
+    questions: list[str] = Field(..., min_length=1)
     max_marks: float = Field(default=10.0, gt=0)
     deadline: str = Field(default="", max_length=60)
     is_published: bool = True
 
 
 class ActivitySubmissionRequest(BaseModel):
-    answers: list[str] = Field(..., min_items=1)
+    answers: list[str] = Field(..., min_length=1)
 
 
 class SubmissionGradeRequest(BaseModel):

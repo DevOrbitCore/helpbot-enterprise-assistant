@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
@@ -17,7 +17,7 @@ router = APIRouter(prefix="/api/exams", tags=["exams"])
 
 
 class ExamQuestionInput(BaseModel):
-    question_type: str = Field(..., regex="^(mcq|true_false|short_answer)$")
+    question_type: Literal["mcq", "true_false", "short_answer"]
     prompt: str = Field(..., min_length=3, max_length=2000)
     options: list[str] = Field(default_factory=list)
     correct_answer: str = Field(default="", max_length=500)
@@ -34,7 +34,7 @@ class ExamCreateRequest(BaseModel):
     end_at: str = Field(..., min_length=4, max_length=60)
     is_published: bool = False
     assigned_student_ids: list[int] = Field(default_factory=list)
-    questions: list[ExamQuestionInput] = Field(..., min_items=1)
+    questions: list[ExamQuestionInput] = Field(..., min_length=1)
 
 
 class ExamUpdateRequest(BaseModel):
