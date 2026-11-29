@@ -1,10 +1,4 @@
-"""Pydantic API contracts and shared domain schemas for HelpBot.
-
-These schemas intentionally expose clean extension seams for student assignments:
-- `RetrievedEvidence` includes fields for relevance scores, page/section markers,
-  timestamps, application/module/screen metadata, source URIs, and source types.
-- `KnowledgeDocumentRead` keeps source metadata independent of extracted text.
-"""
+"""Pydantic API contracts and shared domain schemas for HelpBot."""
 
 from __future__ import annotations
 
@@ -14,11 +8,31 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
+class PageFieldMeta(BaseModel):
+    """Sanitized form field metadata (never includes user-entered values or secrets)."""
+
+    label: str = Field(default="", max_length=160)
+    field_type: str = Field(default="text", max_length=40)
+    required: bool = False
+    disabled: bool = False
+
+
+class PageSnapshot(BaseModel):
+    """Dynamic, sanitized structural snapshot of the currently displayed ERP screen."""
+
+    headings: list[str] = Field(default_factory=list, max_items=25)
+    fields: list[PageFieldMeta] = Field(default_factory=list, max_items=40)
+    actions: list[str] = Field(default_factory=list, max_items=30)
+    tables: list[list[str]] = Field(default_factory=list, max_items=10)
+    status_badges: list[str] = Field(default_factory=list, max_items=20)
+    workflow_state: str = Field(default="", max_length=160)
+
+
 class HostContext(BaseModel):
     """Approved, minimal page and session context supplied by a host application.
 
     Host apps must NEVER include passwords, payment details, private form values,
-    or raw page HTML in this object.
+    API keys, auth tokens, or raw page HTML in this object.
     """
 
     tenant_id: str = Field(default="campusdesk-dev", min_length=1, max_length=120)
@@ -30,6 +44,7 @@ class HostContext(BaseModel):
     route: str = Field(default="/", max_length=255)
     page_title: str = Field(default="", max_length=255)
     locale: str = Field(default="en-US", max_length=32)
+    page_snapshot: PageSnapshot | None = None
 
 
 class RetrievedEvidence(BaseModel):

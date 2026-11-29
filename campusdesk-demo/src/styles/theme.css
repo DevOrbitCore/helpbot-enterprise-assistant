@@ -1,88 +1,90 @@
 /* ==========================================================================
-   CampusDesk Enterprise ERP — Pantone-Inspired Design System Tokens
+   CampusDesk Academic ERP — Pantone-Inspired Orange & Red Enterprise Palette
    ==========================================================================
-   Palette inspiration:
-   - Primary Brand:   Pantone 19-4052 TCX Classic Blue (#0F4C81)
-   - Sidebar Anchor:  Pantone 19-4024 TCX Dress Blues / Eclipse (#1B263B)
-   - Secondary Slate: Pantone 17-4021 TCX Blue Slate (#4E6782)
-   - Neutral Canvas:  Pantone 11-4201 TCX Cloud Dancer tint (#F5F6F8)
-   - Semantic Status: Pantone Spruce Green, Ochre Amber, Marsala Red
+   - Primary Action:  Pantone 17-1462 TCX Flame / Mandarin Orange (#D95D24)
+   - Emphasis / Red:  Pantone 19-1557 TCX Chili Pepper Crimson (#B92D36)
+   - Sidebar Anchor:  Pantone 19-3911 TCX Warm Charcoal Obsidian (#231F20)
+   - Neutral Canvas:  Pantone Warm Alabaster (#F7F5F4)
+   - Surfaces:        Pure White (#FFFFFF) & Soft Stone (#FAF8F7)
    ========================================================================== */
 
 :root {
-  /* Brand & Accent Tokens */
-  --erp-primary: #0f4c81;
-  --erp-primary-hover: #0b3b66;
-  --erp-primary-active: #082d4f;
-  --erp-primary-soft: #ebf2f8;
-  --erp-primary-border: #bdd3e6;
+  /* Pantone-Inspired Orange Primary System */
+  --erp-primary: #d95d24;
+  --erp-primary-hover: #b84917;
+  --erp-primary-active: #963910;
+  --erp-primary-soft: #fdf2ec;
+  --erp-primary-border: #f2ccb7;
 
-  --erp-secondary: #4e6782;
-  --erp-secondary-soft: #eff3f7;
+  /* Pantone-Inspired Crimson Red Emphasis */
+  --erp-crimson: #b92d36;
+  --erp-crimson-hover: #962129;
+  --erp-crimson-soft: #fcecee;
+  --erp-crimson-border: #ecc0c4;
 
-  /* Sidebar Surface Tokens (Pantone Eclipse / Dress Blues) */
-  --erp-sidebar-bg: #1b263b;
-  --erp-sidebar-elevated: #24344d;
-  --erp-sidebar-active-bg: rgba(255, 255, 255, 0.1);
-  --erp-sidebar-active-indicator: #68a4d9;
-  --erp-sidebar-border: #2c3e59;
-  --erp-sidebar-text: #cfd8e3;
+  /* Warm Charcoal Sidebar */
+  --erp-sidebar-bg: #231f20;
+  --erp-sidebar-elevated: #312b2c;
+  --erp-sidebar-active-bg: rgba(217, 93, 36, 0.16);
+  --erp-sidebar-active-indicator: #e8753c;
+  --erp-sidebar-border: #3a3335;
+  --erp-sidebar-text: #ddd6d2;
   --erp-sidebar-text-strong: #ffffff;
-  --erp-sidebar-muted: #8fa3bc;
+  --erp-sidebar-muted: #9e9490;
 
-  /* Neutral Canvas & Surface Tokens */
-  --erp-canvas: #f5f6f8;
+  /* Neutral Canvas & Surfaces */
+  --erp-canvas: #f7f5f4;
   --erp-surface: #ffffff;
-  --erp-surface-subtle: #f8fafc;
-  --erp-surface-hover: #f1f5f9;
-  --erp-code-bg: #172030;
-  --erp-code-text: #dce6f2;
+  --erp-surface-subtle: #faf8f7;
+  --erp-surface-hover: #f3efed;
+  --erp-code-bg: #231f20;
+  --erp-code-text: #f0e8e4;
 
-  /* Border Tokens */
-  --erp-border: #dde3ea;
-  --erp-border-subtle: #eaeef3;
-  --erp-border-strong: #c2cdd8;
+  /* Borders */
+  --erp-border: #e3ddd9;
+  --erp-border-subtle: #eee9e6;
+  --erp-border-strong: #cbc2bc;
 
-  /* Typography Color Tokens (WCAG AA/AAA Contrast) */
-  --erp-text-primary: #1a2433;
-  --erp-text-secondary: #4b5b6e;
-  --erp-text-muted: #66768a;
+  /* Typography Colors */
+  --erp-text-primary: #1e1b1a;
+  --erp-text-secondary: #59514e;
+  --erp-text-muted: #786e6a;
 
   /* Semantic Status Tokens */
-  --erp-success-bg: #e8f5f0;
-  --erp-success-text: #165b43;
-  --erp-success-border: #b5dfce;
+  --erp-success-bg: #e9f5ef;
+  --erp-success-text: #166045;
+  --erp-success-border: #b6decb;
   --erp-success-dot: #1f7a5a;
 
-  --erp-warning-bg: #fdf4e3;
-  --erp-warning-text: #8a5300;
-  --erp-warning-border: #edd09a;
-  --erp-warning-dot: #c67d0e;
+  --erp-warning-bg: #fef4e4;
+  --erp-warning-text: #945705;
+  --erp-warning-border: #f0cf99;
+  --erp-warning-dot: #d4820a;
 
-  --erp-danger-bg: #fbecee;
-  --erp-danger-text: #8e2430;
-  --erp-danger-border: #e8bcc2;
-  --erp-danger-dot: #b83342;
+  --erp-danger-bg: var(--erp-crimson-soft);
+  --erp-danger-text: var(--erp-crimson);
+  --erp-danger-border: var(--erp-crimson-border);
+  --erp-danger-dot: var(--erp-crimson);
 
-  --erp-info-bg: #ebf2f8;
-  --erp-info-text: #0f4c81;
-  --erp-info-border: #bdd3e6;
+  --erp-info-bg: #fdf2ec;
+  --erp-info-text: #a84214;
+  --erp-info-border: #f2ccb7;
 
-  /* Typography Scale */
+  /* Typography */
   --erp-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --erp-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --erp-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
-  --erp-text-xs: 0.75rem;      /* 12px */
-  --erp-text-sm: 0.8125rem;    /* 13px */
-  --erp-text-base: 0.875rem;   /* 14px */
-  --erp-text-md: 0.9375rem;    /* 15px */
-  --erp-text-lg: 1.0625rem;    /* 17px */
-  --erp-text-xl: 1.25rem;      /* 20px */
+  --erp-text-xs: 0.75rem;
+  --erp-text-sm: 0.8125rem;
+  --erp-text-base: 0.875rem;
+  --erp-text-md: 0.9375rem;
+  --erp-text-lg: 1.0625rem;
+  --erp-text-xl: 1.25rem;
 
-  /* Layout & Spacing Scale (Optimized for 100% Browser Zoom) */
-  --erp-sidebar-width: 256px;
-  --erp-header-height: 62px;
-  --erp-content-max-width: 1180px;
+  /* Layout & Spacing (100% Zoom Desktop) */
+  --erp-sidebar-width: 248px;
+  --erp-header-height: 60px;
+  --erp-content-max-width: 1220px;
 
   --erp-space-1: 4px;
   --erp-space-2: 8px;
@@ -92,34 +94,19 @@
   --erp-space-6: 24px;
   --erp-space-7: 28px;
 
-  /* Radii */
+  /* Radii & Shadows */
   --erp-radius-sm: 4px;
   --erp-radius-md: 6px;
   --erp-radius-lg: 8px;
   --erp-radius-pill: 999px;
 
-  /* Elevation / Shadows (Subtle Enterprise Depth) */
-  --erp-shadow-xs: 0 1px 2px rgba(26, 36, 51, 0.04);
-  --erp-shadow-sm: 0 1px 3px rgba(26, 36, 51, 0.06), 0 1px 2px rgba(26, 36, 51, 0.03);
-  --erp-shadow-focus: 0 0 0 3px rgba(15, 76, 129, 0.18);
+  --erp-shadow-xs: 0 1px 2px rgba(30, 27, 26, 0.04);
+  --erp-shadow-sm: 0 2px 6px rgba(30, 27, 26, 0.07);
+  --erp-shadow-md: 0 10px 28px rgba(30, 27, 26, 0.14);
+  --erp-shadow-focus: 0 0 0 3px rgba(217, 93, 36, 0.2);
 
-  /* Motion & Transitions */
+  /* Motion */
   --erp-ease: cubic-bezier(0.2, 0, 0, 1);
   --erp-duration-fast: 140ms;
   --erp-duration-normal: 200ms;
-
-  /* Legacy Variable Aliases (Preserved for Backwards Compatibility) */
-  --cd-bg: var(--erp-canvas);
-  --cd-surface: var(--erp-surface);
-  --cd-sidebar: var(--erp-sidebar-bg);
-  --cd-sidebar-text: var(--erp-sidebar-text);
-  --cd-sidebar-active: var(--erp-sidebar-elevated);
-  --cd-accent: var(--erp-primary);
-  --cd-border: var(--erp-border);
-  --cd-text: var(--erp-text-primary);
-  --cd-muted: var(--erp-text-secondary);
-  --cd-ok-bg: var(--erp-success-bg);
-  --cd-ok-text: var(--erp-success-text);
-  --cd-warn-bg: var(--erp-warning-bg);
-  --cd-warn-text: var(--erp-warning-text);
 }
