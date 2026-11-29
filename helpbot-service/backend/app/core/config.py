@@ -58,7 +58,7 @@ class Settings(BaseModel):
     allow_dev_identity: bool = Field(default=True)
 
     widget_title: str = Field(default="HelpBot Support Assistant")
-    widget_accent_color: str = Field(default="#1d4ed8")
+    widget_accent_color: str = Field(default="#d95d24")
 
     @property
     def max_upload_bytes(self) -> int:
@@ -145,7 +145,7 @@ def load_settings(dotenv_path: Path | None = None) -> Settings:
         gemini_model=os.getenv("HELPBOT_GEMINI_MODEL", "gemini-2.5-flash").strip(),
         allow_dev_identity=_bool_env("HELPBOT_ALLOW_DEV_IDENTITY", True),
         widget_title=os.getenv("HELPBOT_WIDGET_TITLE", "HelpBot Support Assistant").strip(),
-        widget_accent_color=os.getenv("HELPBOT_WIDGET_ACCENT_COLOR", "#1d4ed8").strip(),
+        widget_accent_color=os.getenv("HELPBOT_WIDGET_ACCENT_COLOR", "#d95d24").strip(),
     )
     settings.ensure_runtime_directories()
     return settings

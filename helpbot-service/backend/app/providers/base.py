@@ -1,4 +1,4 @@
-"""Provider-agnostic AI generation interface for HelpBot."""
+"""Abstract AIProvider interface for grounded, page-aware HelpBot answers."""
 
 from __future__ import annotations
 
@@ -18,11 +18,11 @@ class ProviderStatus:
 
 
 class AIProvider(ABC):
-    """Abstract interface isolating LLM vendor SDKs from HelpBot business logic."""
+    """Contract implemented by GeminiAIProvider and MockAIProvider."""
 
     @abstractmethod
     def get_status(self) -> ProviderStatus:
-        """Report whether the provider is configured and ready to serve requests."""
+        """Return safe configuration/readiness metadata (never secret keys)."""
 
     @abstractmethod
     def generate_grounded_answer(
@@ -30,5 +30,6 @@ class AIProvider(ABC):
         question: str,
         evidence: list[RetrievedEvidence],
         context: HostContext,
+        history: list[dict[str, str]] | None = None,
     ) -> str:
-        """Generate an answer grounded strictly in the provided retrieved evidence."""
+        """Generate a role-aware answer grounded in retrieved docs and live page snapshot."""

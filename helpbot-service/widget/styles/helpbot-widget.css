@@ -115,7 +115,8 @@
   justify-content: space-between;
   gap: 8px;
   padding: 12px 14px;
-  background: var(--hb-accent);
+  background: #231f20;
+  border-bottom: 2px solid var(--hb-accent);
   color: #ffffff;
 }
 
@@ -211,6 +212,18 @@
   white-space: nowrap;
 }
 
+.hb-context-pill {
+  background: var(--hb-accent-soft);
+  color: var(--hb-accent);
+  border: 1px solid var(--hb-accent-border);
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
 .hb-history-drawer {
   border-bottom: 1px solid var(--hb-border);
   background: var(--hb-surface-alt);
@@ -274,6 +287,16 @@
   font-size: 13px;
   padding: 20px;
   line-height: 1.5;
+}
+
+.hb-empty strong {
+  display: block;
+  color: var(--hb-text);
+  margin-bottom: 6px;
+}
+
+.hb-empty p {
+  margin: 0;
 }
 
 .hb-bubble {
@@ -391,6 +414,10 @@
   background: var(--hb-accent-hover);
 }
 
+.hb-btn:hover:not(:disabled) {
+  background: var(--hb-accent-hover);
+}
+
 .hb-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -405,9 +432,6 @@
   .hb-btn {
     animation: none;
     transition: none;
-  }
-  .hb-launcher:hover {
-    transform: none;
   }
 }
 

@@ -1,6 +1,8 @@
 <template>
-  <div class="portal-shell">
-    <aside class="portal-sidebar" aria-label="CampusDesk navigation">
+  <router-view v-if="isPublicRoute" />
+
+  <div v-else class="portal-shell">
+    <aside class="portal-sidebar" aria-label="CampusDesk Academic ERP navigation">
       <div class="brand-block">
         <span class="brand-mark" aria-hidden="true">CD</span>
         <div class="brand-text">
@@ -12,7 +14,7 @@
       <nav aria-label="Portal modules">
         <div class="nav-section-label">Modules</div>
         <ul class="nav-list">
-          <li v-for="item in navItems" :key="item.path">
+          <li v-for="item in visibleNavItems" :key="item.path">
             <router-link class="nav-link" :to="item.path">
               <svg
                 v-if="item.meta.module_id === 'student-profile'"
@@ -118,6 +120,7 @@
     <div class="portal-main">
       <header class="portal-header">
         <div class="header-meta">
+          <span class="header-breadcrumb">CampusDesk ERP / {{ currentContext.page_title }}</span>
           <h2>{{ currentContext.page_title }}</h2>
           <div class="context-tags">
             <span class="tag">
@@ -136,27 +139,11 @@
         </div>
 
         <div class="header-controls">
-          <label class="user-switcher">
-            <span>Demo User Switcher (Dev Only)</span>
-            <select
-              :value="demoSession.currentUser.user_id"
-              aria-label="Select development demo user"
-              @change="onUserChange"
-            >
-              <option
-                v-for="user in demoSession.users"
-                :key="user.user_id"
-                :value="user.user_id"
-              >
-                {{ user.display_name }}
-              </option>
-            </select>
-          </label>
-
-          <span
-            class="status-badge"
-            :class="helpbotState.connected ? 'online' : 'offline'"
-            :title="helpbotState.reason"
+          <button
+            type="button"
+            class="header-icon-btn"
+            aria-label="Toggle notifications"
+            @click="toggleNotifications"
           >
             <span class="status-dot" aria-hidden="true"></span>
             {{ helpbotState.connected ? "HelpBot Connected" : "HelpBot Offline (Portal Active)" }}
@@ -177,21 +164,23 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, watch } from "vue";
-import { useRoute } from "vue-router";
+import { computed, onMounted, reactive, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { PORTAL_ROUTES } from "./router/index.js";
-import { demoSession } from "./services/demoSession.js";
+import { authStore } from "./services/authStore.js";
 import {
   buildSafeHostContext,
   initHelpBotWidget,
   notifyHelpBotContextChanged,
 } from "./integrations/helpbot-loader.js";
-import ContextPreviewCard from "./components/ContextPreviewCard.vue";
 
 const route = useRoute();
-const navItems = PORTAL_ROUTES.filter((r) => r.meta && r.meta.page_title);
+const router = useRouter();
 
-const tenantId = import.meta.env.VITE_TENANT_ID || "campusdesk-dev";
+const showNotifications = ref(false);
+const showProfileMenu = ref(false);
+
+const tenantId = import.meta.env.VITE_TENANT_ID || "campusdesk-erp";
 const applicationId = import.meta.env.VITE_APPLICATION_ID || "campusdesk";
 const helpbotApiUrl = import.meta.env.VITE_HELPBOT_API_URL || "http://127.0.0.1:8200";
 
@@ -200,27 +189,68 @@ const helpbotState = reactive({
   reason: "Checking HelpBot service availability...",
 });
 
+const isPublicRoute = computed(() => Boolean(route.meta?.public));
+
+const roleLabel = computed(() => {
+  const r = authStore.user?.role;
+  if (r === "hod") return "HOD";
+  if (r === "professor") return "Professor";
+  if (r === "student") return "Student";
+  return "Guest";
+});
+
+const visibleNavItems = computed(() => {
+  const role = authStore.user?.role;
+  if (!role) return [];
+  return PORTAL_ROUTES.filter(
+    (r) => r.meta?.nav && Array.isArray(r.meta.roles) && r.meta.roles.includes(role)
+  );
+});
+
 const currentContext = computed(() =>
   buildSafeHostContext({
     tenant_id: tenantId,
     application_id: applicationId,
-    user_id: demoSession.currentUser.user_id,
-    role: demoSession.currentUser.role,
+    user_id: authStore.user ? `${authStore.user.role}-${authStore.user.id}` : "anonymous",
+    role: authStore.user?.role || "guest",
     module_id: route.meta?.module_id || "general",
     screen_id: route.meta?.screen_id || "home",
     route: route.fullPath || "/",
-    page_title: route.meta?.page_title || "CampusDesk",
-    locale: demoSession.currentUser.locale || "en-US",
+    page_title: route.meta?.page_title || "CampusDesk ERP",
+    locale: "en-US",
   })
 );
 
-function onUserChange(event) {
-  demoSession.selectUserById(event.target.value);
+function toggleNotifications() {
+  showNotifications.value = !showNotifications.value;
+  showProfileMenu.value = false;
+  if (showNotifications.value) {
+    authStore.refreshNotifications();
+  }
+}
+
+function toggleProfileMenu() {
+  showProfileMenu.value = !showProfileMenu.value;
+  showNotifications.value = false;
+}
+
+function goToNotification(targetRoute) {
+  showNotifications.value = false;
+  if (targetRoute) router.push(targetRoute);
+}
+
+async function handleLogout() {
+  showProfileMenu.value = false;
+  showNotifications.value = false;
+  await authStore.logout();
+  router.push("/login");
 }
 
 watch(
-  () => [route.fullPath, demoSession.currentUser.user_id],
+  () => [route.fullPath, authStore.user?.id, authStore.user?.role],
   () => {
+    showNotifications.value = false;
+    showProfileMenu.value = false;
     notifyHelpBotContextChanged();
   }
 );
