@@ -1,0 +1,61 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: campusdesk-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${CAMPUSDESK_SQL_PASSWORD:-ChangeMe_StrongDevPwd!2026}"
+    ports:
+      - "14333:1433"
+    volumes:
+      - campusdesk_sql_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: src/CampusDesk.Api/Dockerfile
+    container_name: campusdesk-api
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Production"
+      ASPNETCORE_URLS: "http://+:8100"
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=CampusDeskDb;User Id=sa;Password=${CAMPUSDESK_SQL_PASSWORD:-ChangeMe_StrongDevPwd!2026};TrustServerCertificate=True;MultipleActiveResultSets=True"
+      Security__SecretKey: "${CAMPUSDESK_SESSION_SECRET:-replace-with-strong-32-char-random-secret}"
+      LibraryStorage__UploadsPath: "/app/data/library_pdfs"
+      Cors__AllowedOrigins__0: "http://localhost:3000"
+      Cors__AllowedOrigins__1: "http://127.0.0.1:3000"
+    ports:
+      - "8100:8100"
+    volumes:
+      - campusdesk_library_pdfs:/app/data/library_pdfs
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8100/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_CAMPUSDESK_API_URL: "http://localhost:8100"
+        NEXT_PUBLIC_HELPBOT_API_URL: "${NEXT_PUBLIC_HELPBOT_API_URL:-}"
+    container_name: campusdesk-frontend
+    depends_on:
+      - backend
+    environment:
+      NEXT_PUBLIC_CAMPUSDESK_API_URL: "http://localhost:8100"
+    ports:
+      - "3000:3000"
+
+volumes:
+  campusdesk_sql_data:
+  campusdesk_library_pdfs:

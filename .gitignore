@@ -2,6 +2,7 @@
 .env
 .env.local
 .env.*.local
+appsettings.Local.json
 
 # Python
 __pycache__/
@@ -12,10 +13,22 @@ venv/
 .pytest_cache/
 .ruff_cache/
 
-# Node / Frontend
+# Node / Next.js Frontend
 node_modules/
+.next/
+out/
 dist/
 *.local
+
+# .NET / C# Backend
+bin/
+obj/
+TestResults/
+*.user
+*.suo
+*.mdf
+*.ldf
+*.bak
 
 # HelpBot runtime data, SQLite databases, uploads, logs, embeddings
 helpbot-service/data/*.db
