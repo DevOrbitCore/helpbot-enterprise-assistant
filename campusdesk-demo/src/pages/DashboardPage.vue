@@ -1,7 +1,10 @@
 <template>
   <div>
-    <div v-if="error" class="notice-box danger">{{ error }}</div>
-    <div v-if="loading" class="card"><p class="muted">Loading dashboard metrics...</p></div>
+    <div v-if="error" class="notice-box danger" role="alert">{{ error }}</div>
+    <div v-if="loading" class="loading-state" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>Loading dashboard metrics...</span>
+    </div>
 
     <template v-else-if="summary">
       <!-- HOD Administrative Dashboard -->

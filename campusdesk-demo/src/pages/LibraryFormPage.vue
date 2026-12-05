@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div v-if="error" class="notice-box danger">{{ error }}</div>
+    <div v-if="error" class="notice-box danger" role="alert">{{ error }}</div>
 
     <section class="card">
       <div class="card-header">

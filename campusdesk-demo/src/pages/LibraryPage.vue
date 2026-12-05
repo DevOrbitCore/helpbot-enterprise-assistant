@@ -1,7 +1,7 @@
 <template>
   <div>
-    <div v-if="error" class="notice-box danger">{{ error }}</div>
-    <div v-if="successMsg" class="notice-box success">{{ successMsg }}</div>
+    <div v-if="error" class="notice-box danger" role="alert">{{ error }}</div>
+    <div v-if="successMsg" class="notice-box success" role="status">{{ successMsg }}</div>
 
     <section class="card">
       <div class="card-header">
@@ -15,16 +15,19 @@
           <input
             v-model="search"
             type="search"
-            class="erp-input"
-            style="width: 210px"
+            class="erp-input erp-input-search"
+            aria-label="Search library materials by title or subject"
             placeholder="Search title or subject..."
-            @input="loadBooks"
+            @input="debouncedLoadBooks"
           />
           <router-link v-if="canManage" class="btn btn-primary" to="/library/upload">Upload PDF</router-link>
         </div>
       </div>
 
-      <div v-if="loading" class="empty-state">Loading library materials...</div>
+      <div v-if="loading" class="loading-state" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Loading library materials...</span>
+      </div>
       <div v-else-if="!books.length" class="empty-state">No library materials found.</div>
       <div v-else class="table-wrap">
         <table class="data-table">
@@ -41,13 +44,13 @@
             <tr v-for="b in books" :key="b.id">
               <td>
                 <div class="cell-primary">{{ b.title }}</div>
-                <div class="muted" style="font-size: 12px">{{ b.description || b.file_name }}</div>
+                <div class="muted text-xs">{{ b.description || b.file_name }}</div>
               </td>
               <td><span class="erp-badge erp-badge-info">{{ b.subject }}</span></td>
               <td>{{ b.uploaded_by_name }}</td>
               <td class="cell-nowrap">{{ (b.created_at || "").slice(0, 10) }}</td>
               <td class="col-action">
-                <div class="toolbar" style="justify-content: flex-end">
+                <div class="toolbar toolbar-end">
                   <button type="button" class="btn btn-sm btn-primary" @click="openViewer(b)">View PDF</button>
                   <a class="btn btn-sm" :href="buildLibraryPdfUrl(b.id, true)">Download</a>
                   <router-link v-if="canManageBook(b)" class="btn btn-sm" :to="`/library/${b.id}/edit`">Edit</router-link>
@@ -68,12 +71,19 @@
     </section>
 
     <!-- Inline PDF Viewer Modal -->
-    <div v-if="viewingBook" class="modal-backdrop" role="dialog" aria-modal="true" :aria-label="viewingBook.title">
+    <div
+      v-if="viewingBook"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="viewingBook.title"
+      @click.self="viewingBook = null"
+    >
       <div class="modal-card">
         <div class="modal-header">
           <div>
             <strong>{{ viewingBook.title }}</strong>
-            <span class="muted" style="margin-left: 8px; font-size: 12px">{{ viewingBook.file_name }}</span>
+            <span class="muted text-xs" style="margin-left: 8px">{{ viewingBook.file_name }}</span>
           </div>
           <div class="toolbar">
             <a class="btn btn-sm" :href="buildLibraryPdfUrl(viewingBook.id, true)">Download PDF</a>
@@ -93,7 +103,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { apiRequest, buildLibraryPdfUrl } from "../services/api.js";
 import { authStore } from "../services/authStore.js";
 
@@ -106,11 +116,19 @@ const loading = ref(true);
 const error = ref("");
 const successMsg = ref("");
 const viewingBook = ref(null);
+let searchTimer = null;
 
 function canManageBook(book) {
   if (role.value === "hod") return true;
   if (role.value === "professor") return book.uploaded_by === authStore.user?.id;
   return false;
+}
+
+function debouncedLoadBooks() {
+  if (searchTimer) clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    loadBooks();
+  }, 220);
 }
 
 async function loadBooks() {
@@ -130,6 +148,12 @@ function openViewer(book) {
   viewingBook.value = book;
 }
 
+function handleKeydown(event) {
+  if (event.key === "Escape" && viewingBook.value) {
+    viewingBook.value = null;
+  }
+}
+
 async function deleteBook(book) {
   if (!window.confirm(`Delete "${book.title}" from the library?`)) return;
   error.value = "";
@@ -143,5 +167,13 @@ async function deleteBook(book) {
   }
 }
 
-onMounted(loadBooks);
+onMounted(() => {
+  loadBooks();
+  document.addEventListener("keydown", handleKeydown);
+});
+
+onBeforeUnmount(() => {
+  if (searchTimer) clearTimeout(searchTimer);
+  document.removeEventListener("keydown", handleKeydown);
+});
 </script>

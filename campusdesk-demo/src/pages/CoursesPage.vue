@@ -1,7 +1,7 @@
 <template>
   <div>
-    <div v-if="error" class="notice-box danger">{{ error }}</div>
-    <div v-if="successMsg" class="notice-box success">{{ successMsg }}</div>
+    <div v-if="error" class="notice-box danger" role="alert">{{ error }}</div>
+    <div v-if="successMsg" class="notice-box success" role="status">{{ successMsg }}</div>
 
     <section class="card">
       <div class="card-header">
@@ -18,7 +18,10 @@
         </div>
       </div>
 
-      <div v-if="loading" class="empty-state">Loading courses...</div>
+      <div v-if="loading" class="loading-state" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Loading courses...</span>
+      </div>
       <div v-else-if="!courses.length" class="empty-state">No courses found.</div>
       <div v-else class="table-wrap">
         <table class="data-table">
@@ -39,16 +42,20 @@
               <td><span class="erp-code-pill">{{ c.code }}</span></td>
               <td>
                 <div class="cell-primary">{{ c.name }}</div>
-                <div class="muted" style="font-size: 12px">{{ c.department_name || "General" }} · {{ c.academic_year }}</div>
+                <div class="muted text-xs">{{ c.department_name || "General" }} · {{ c.academic_year }}</div>
               </td>
               <td>{{ c.professor_name }}</td>
               <td class="cell-nowrap">{{ c.duration }}</td>
-              <td v-if="role === 'student'" style="min-width: 120px">
+              <td v-if="role === 'student'" style="min-width: 130px">
                 <template v-if="c.is_registered">
-                  <div style="font-size: 11.5px; margin-bottom: 3px">{{ c.progress_percent }}% ({{ c.registration_status }})</div>
-                  <div class="progress-track"><div class="progress-fill" :style="{ width: `${c.progress_percent}%` }"></div></div>
+                  <div class="text-xs" style="margin-bottom: 4px; font-weight: 500">
+                    {{ c.progress_percent }}% ({{ c.registration_status }})
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill" :style="{ width: `${c.progress_percent}%` }"></div>
+                  </div>
                 </template>
-                <span v-else class="muted">Not registered</span>
+                <span v-else class="muted text-xs">Not registered</span>
               </td>
               <td v-else class="col-numeric">{{ c.enrolled_count ?? 0 }}</td>
               <td>
@@ -57,7 +64,7 @@
                 </span>
               </td>
               <td class="col-action">
-                <div class="toolbar" style="justify-content: flex-end">
+                <div class="toolbar toolbar-end">
                   <router-link class="btn btn-sm" :to="`/courses/${c.id}`">View</router-link>
                   <button
                     v-if="role === 'student' && !c.is_registered"

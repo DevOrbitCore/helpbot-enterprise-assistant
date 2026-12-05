@@ -1,8 +1,11 @@
 <template>
   <div>
-    <div v-if="error" class="notice-box danger">{{ error }}</div>
-    <div v-if="successMsg" class="notice-box success">{{ successMsg }}</div>
-    <div v-if="loading" class="card"><p class="muted">Loading examination session...</p></div>
+    <div v-if="error" class="notice-box danger" role="alert">{{ error }}</div>
+    <div v-if="successMsg" class="notice-box success" role="status">{{ successMsg }}</div>
+    <div v-if="loading" class="loading-state" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>Loading examination session...</span>
+    </div>
 
     <template v-else-if="exam">
       <section class="card">
@@ -25,7 +28,7 @@
 
         <!-- Already submitted -->
         <div v-else-if="exam.my_attempt.status !== 'InProgress'">
-          <div class="notice-box success">
+          <div class="notice-box success" role="status">
             <strong>Attempt Submitted:</strong> Status is <strong>{{ exam.my_attempt.status }}</strong>.
             <template v-if="exam.results_published">
               Final Score: <strong>{{ exam.my_attempt.total_score }} / {{ exam.my_attempt.max_score }}</strong>.
@@ -52,7 +55,7 @@
 
         <!-- Active Examination Interface -->
         <div v-else>
-          <div class="toolbar" style="margin-bottom: 16px">
+          <div class="toolbar" style="margin-bottom: 16px" role="navigation" aria-label="Question navigator">
             <button
               v-for="(q, idx) in exam.questions"
               :key="q.id"
@@ -65,7 +68,7 @@
             </button>
           </div>
 
-          <div v-if="currentQuestion" class="card" style="background: var(--erp-surface-subtle)">
+          <div v-if="currentQuestion" class="card-subtle">
             <div class="card-header">
               <strong>Question {{ activeIndex + 1 }} of {{ exam.questions.length }}</strong>
               <span class="erp-badge erp-badge-info">{{ currentQuestion.marks }} Marks</span>
@@ -76,7 +79,8 @@
               <label
                 v-for="opt in currentQuestion.options"
                 :key="opt"
-                style="display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #fff; border: 1px solid var(--erp-border); border-radius: 6px; margin-bottom: 8px; cursor: pointer"
+                class="exam-option-card"
+                :class="{ 'is-selected': answers[currentQuestion.id] === opt }"
               >
                 <input v-model="answers[currentQuestion.id]" type="radio" :name="`q-${currentQuestion.id}`" :value="opt" />
                 <span>{{ opt }}</span>
@@ -91,7 +95,7 @@
             </div>
           </div>
 
-          <div class="erp-form-actions" style="justify-content: space-between">
+          <div class="erp-form-actions erp-form-actions-between">
             <div class="toolbar">
               <button type="button" class="btn" :disabled="activeIndex === 0" @click="activeIndex--">Previous</button>
               <button

@@ -1,18 +1,21 @@
 <template>
   <div>
-    <div v-if="error" class="notice-box danger">{{ error }}</div>
-    <div v-if="successMsg" class="notice-box success">{{ successMsg }}</div>
-    <div v-if="loading" class="card"><p class="muted">Loading profile...</p></div>
+    <div v-if="error" class="notice-box danger" role="alert">{{ error }}</div>
+    <div v-if="successMsg" class="notice-box success" role="status">{{ successMsg }}</div>
+    <div v-if="loading" class="loading-state" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>Loading profile...</span>
+    </div>
 
     <template v-else-if="profile">
-      <div v-if="profile.status === 'Rejected'" class="notice-box danger">
+      <div v-if="profile.status === 'Rejected'" class="notice-box danger" role="alert">
         <strong>Profile Returned for Revision:</strong>
         {{ profile.rejection_reason || "Please review your details and resubmit to the office." }}
       </div>
-      <div v-else-if="profile.status === 'Submitted'" class="notice-box warning">
+      <div v-else-if="profile.status === 'Submitted'" class="notice-box warning" role="status">
         Your profile has been submitted to the HOD Office and is currently locked while under review.
       </div>
-      <div v-else-if="profile.status === 'Approved' && profile.profile_type !== 'hod'" class="notice-box success">
+      <div v-else-if="profile.status === 'Approved' && profile.profile_type !== 'hod'" class="notice-box success" role="status">
         Your profile is approved and locked. Contact the HOD office if reopening is required.
       </div>
 
@@ -50,7 +53,7 @@
           </div>
           <div class="erp-kv-row">
             <dt>Role</dt>
-            <dd style="text-transform: capitalize">{{ profile.role }}</dd>
+            <dd class="capitalize">{{ profile.role }}</dd>
           </div>
           <template v-if="profile.profile_type === 'student'">
             <div class="erp-kv-row"><dt>Student ID</dt><dd><span class="erp-code-pill">{{ profile.student_code }}</span></dd></div>

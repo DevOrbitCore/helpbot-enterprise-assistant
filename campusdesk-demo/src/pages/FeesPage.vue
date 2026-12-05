@@ -1,7 +1,10 @@
 <template>
   <div>
-    <div v-if="error" class="notice-box danger">{{ error }}</div>
-    <div v-if="loading" class="card"><p class="muted">Loading fee records...</p></div>
+    <div v-if="error" class="notice-box danger" role="alert">{{ error }}</div>
+    <div v-if="loading" class="loading-state" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>Loading fee records...</span>
+    </div>
 
     <template v-else-if="data">
       <div class="kpi-grid">
@@ -51,11 +54,11 @@
               <tr v-for="f in data.fees" :key="f.id">
                 <td v-if="canManage">
                   <div class="cell-primary">{{ f.student_name }}</div>
-                  <div class="muted" style="font-size: 11.5px">{{ f.student_code }}</div>
+                  <div class="muted text-xs">{{ f.student_code }}</div>
                 </td>
                 <td>
                   <div class="cell-primary">{{ f.title }}</div>
-                  <div class="muted" style="font-size: 12px">{{ f.description }}</div>
+                  <div class="muted text-xs">{{ f.description }}</div>
                 </td>
                 <td class="col-numeric">${{ Number(f.amount).toFixed(2) }}</td>
                 <td class="col-numeric">${{ Number(f.paid_amount).toFixed(2) }}</td>
@@ -79,7 +82,7 @@
                   >
                     Edit
                   </router-link>
-                  <span v-else class="muted">Settled</span>
+                  <span v-else class="muted text-xs">Settled</span>
                 </td>
               </tr>
             </tbody>

@@ -2,8 +2,7 @@
  * All selectors are scoped inside the <helpbot-assistant> Shadow Root so widget
  * styles never leak into or inherit from the host application.
  *
- * Palette aligned with Pantone-inspired Enterprise ERP tokens:
- * Primary: Pantone 19-4052 TCX Classic Blue (#0F4C81)
+ * Palette aligned with Enterprise ERP Classic Blue & Deep Navy tokens.
  */
 
 :host {
@@ -11,6 +10,7 @@
   --hb-accent-hover: #0b3b66;
   --hb-accent-soft: #ebf2f8;
   --hb-accent-border: #bdd3e6;
+  --hb-header-bg: #1b263b;
   --hb-surface: #ffffff;
   --hb-surface-alt: #f8fafc;
   --hb-surface-hover: #f1f5f9;
@@ -23,8 +23,8 @@
   --hb-err: #8e2430;
   --hb-err-bg: #fbecee;
   --hb-err-border: #e8bcc2;
-  --hb-radius: 10px;
-  --hb-shadow: 0 12px 32px rgba(26, 36, 51, 0.16), 0 2px 6px rgba(26, 36, 51, 0.08);
+  --hb-radius: 12px;
+  --hb-shadow: 0 14px 36px rgba(26, 36, 51, 0.18), 0 3px 8px rgba(26, 36, 51, 0.08);
   --hb-ease: cubic-bezier(0.2, 0, 0, 1);
 
   position: fixed;
@@ -45,7 +45,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 999px;
   background: var(--hb-accent);
   color: #ffffff;
@@ -60,6 +60,15 @@
     transform 150ms var(--hb-ease),
     background-color 150ms var(--hb-ease),
     box-shadow 150ms var(--hb-ease);
+}
+
+.hb-launcher-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #8fd9b6;
+  box-shadow: 0 0 0 2px rgba(143, 217, 182, 0.25);
+  flex-shrink: 0;
 }
 
 .hb-launcher:hover {
@@ -81,7 +90,7 @@
 }
 
 .hb-panel {
-  width: min(400px, calc(100vw - 24px));
+  width: min(410px, calc(100vw - 24px));
   height: min(600px, calc(100vh - 96px));
   background: var(--hb-surface);
   border: 1px solid var(--hb-border);
@@ -92,6 +101,12 @@
   overflow: hidden;
   margin-bottom: 10px;
   animation: hb-panel-in 180ms var(--hb-ease);
+  transition: width 180ms var(--hb-ease), height 180ms var(--hb-ease);
+}
+
+.hb-panel.expanded {
+  width: min(620px, calc(100vw - 24px));
+  height: min(760px, calc(100vh - 96px));
 }
 
 .hb-panel[hidden] {
@@ -115,7 +130,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 12px 14px;
-  background: #231f20;
+  background: var(--hb-header-bg);
   border-bottom: 2px solid var(--hb-accent);
   color: #ffffff;
 }
@@ -151,6 +166,7 @@
   border-radius: 50%;
   background: #8fd9b6;
   display: inline-block;
+  flex-shrink: 0;
 }
 
 .hb-status-dot.warn {
@@ -165,16 +181,17 @@
   display: flex;
   align-items: center;
   gap: 4px;
+  flex-shrink: 0;
 }
 
 .hb-icon-btn {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.13);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 6px;
-  padding: 5px 9px;
+  padding: 5px 8px;
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 140ms var(--hb-ease);
@@ -197,16 +214,8 @@
   color: var(--hb-text-muted);
 }
 
-.hb-context-pill {
-  background: var(--hb-accent-soft);
-  color: var(--hb-accent);
-  border: 1px solid var(--hb-accent-border);
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 10.5px;
-  font-weight: 600;
-  max-width: 66%;
+.hb-context-label {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -216,11 +225,15 @@
   background: var(--hb-accent-soft);
   color: var(--hb-accent);
   border: 1px solid var(--hb-accent-border);
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 4px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 10.5px;
   font-weight: 600;
+  max-width: 52%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   flex-shrink: 0;
 }
 
@@ -286,13 +299,14 @@
   color: var(--hb-text-muted);
   font-size: 13px;
   padding: 20px;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .hb-empty strong {
   display: block;
   color: var(--hb-text);
   margin-bottom: 6px;
+  font-size: 14px;
 }
 
 .hb-empty p {
@@ -302,10 +316,11 @@
 .hb-bubble {
   max-width: 88%;
   padding: 9px 12px;
-  border-radius: 8px;
+  border-radius: 9px;
   font-size: 13px;
   white-space: pre-wrap;
   word-break: break-word;
+  line-height: 1.5;
 }
 
 .hb-bubble.user {
@@ -321,6 +336,42 @@
   border: 1px solid var(--hb-border);
   color: var(--hb-text);
   border-bottom-left-radius: 3px;
+}
+
+.hb-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 11px 14px;
+}
+
+.hb-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hb-text-muted);
+  animation: hb-bounce 1.2s infinite ease-in-out both;
+}
+
+.hb-dot:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.hb-dot:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+@keyframes hb-bounce {
+  0%,
+  80%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
 }
 
 .hb-sources {
@@ -390,7 +441,7 @@
   max-height: 100px;
   background: var(--hb-surface);
   color: var(--hb-text);
-  transition: border-color 140ms var(--hb-ease);
+  transition: border-color 140ms var(--hb-ease), box-shadow 140ms var(--hb-ease);
 }
 
 .hb-input:hover {
@@ -414,10 +465,6 @@
   background: var(--hb-accent-hover);
 }
 
-.hb-btn:hover:not(:disabled) {
-  background: var(--hb-accent-hover);
-}
-
 .hb-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -429,7 +476,8 @@
   .hb-icon-btn,
   .hb-history-item,
   .hb-input,
-  .hb-btn {
+  .hb-btn,
+  .hb-dot {
     animation: none;
     transition: none;
   }
@@ -439,5 +487,11 @@
   :host {
     right: 12px;
     bottom: 12px;
+  }
+
+  .hb-panel,
+  .hb-panel.expanded {
+    width: calc(100vw - 24px);
+    height: min(560px, calc(100vh - 88px));
   }
 }

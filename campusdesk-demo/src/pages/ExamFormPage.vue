@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div v-if="error" class="notice-box danger">{{ error }}</div>
+    <div v-if="error" class="notice-box danger" role="alert">{{ error }}</div>
 
     <section class="card">
       <div class="card-header">
@@ -34,11 +34,11 @@
             </select>
           </label>
           <label class="erp-field">
-            <span class="erp-field-label">Start Date &amp; Time (ISO) *</span>
+            <span class="erp-field-label">Start Date &amp; Time *</span>
             <input v-model="form.start_at" type="datetime-local" class="erp-input" required />
           </label>
           <label class="erp-field">
-            <span class="erp-field-label">End Date &amp; Time (ISO) *</span>
+            <span class="erp-field-label">End Date &amp; Time *</span>
             <input v-model="form.end_at" type="datetime-local" class="erp-input" required />
           </label>
           <label class="erp-field full-span">
@@ -52,21 +52,21 @@
           <div class="erp-field full-span">
             <span class="erp-field-label">Assign Students (leave unchecked to auto-assign enrolled course students)</span>
             <div class="toolbar">
-              <label v-for="s in students" :key="s.id" style="display: inline-flex; align-items: center; gap: 5px; font-size: 13px">
+              <label v-for="s in students" :key="s.id" class="erp-checkbox-chip">
                 <input v-model="form.assigned_student_ids" type="checkbox" :value="s.id" />
-                {{ s.full_name }}
+                <span>{{ s.full_name }}</span>
               </label>
             </div>
           </div>
         </div>
 
-        <div class="card-header" style="margin-top: 20px">
+        <div class="card-header" style="margin-top: 22px">
           <h3>Examination Questions ({{ form.questions.length }})</h3>
           <button type="button" class="btn btn-sm" @click="addQuestion">Add Question</button>
         </div>
 
-        <div v-for="(q, idx) in form.questions" :key="idx" class="card" style="background: var(--erp-surface-subtle); margin-bottom: 12px">
-          <div class="card-header" style="margin-bottom: 10px">
+        <div v-for="(q, idx) in form.questions" :key="idx" class="card-subtle">
+          <div class="card-header">
             <strong>Question {{ idx + 1 }}</strong>
             <button
               v-if="form.questions.length > 1"
@@ -92,7 +92,7 @@
             </label>
             <label class="erp-field full-span">
               <span class="erp-field-label">Question Prompt *</span>
-              <textarea v-model="q.prompt" class="erp-textarea" style="min-height: 60px" required></textarea>
+              <textarea v-model="q.prompt" class="erp-textarea" style="min-height: 64px" required></textarea>
             </label>
             <label v-if="q.question_type === 'mcq'" class="erp-field">
               <span class="erp-field-label">Options (comma-separated) *</span>

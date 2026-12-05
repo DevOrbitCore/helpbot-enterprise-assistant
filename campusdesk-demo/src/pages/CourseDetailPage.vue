@@ -1,8 +1,11 @@
 <template>
   <div>
-    <div v-if="error" class="notice-box danger">{{ error }}</div>
-    <div v-if="successMsg" class="notice-box success">{{ successMsg }}</div>
-    <div v-if="loading" class="card"><p class="muted">Loading course workspace...</p></div>
+    <div v-if="error" class="notice-box danger" role="alert">{{ error }}</div>
+    <div v-if="successMsg" class="notice-box success" role="status">{{ successMsg }}</div>
+    <div v-if="loading" class="loading-state" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>Loading course workspace...</span>
+    </div>
 
     <template v-else-if="course">
       <section class="card">
@@ -34,12 +37,12 @@
           </div>
         </div>
 
-        <p style="margin: 0 0 12px">{{ course.description || "No description provided." }}</p>
+        <p style="margin: 0 0 14px">{{ course.description || "No description provided." }}</p>
         <div v-if="course.learning_material" class="notice-box" style="white-space: pre-wrap">
           <strong>Learning Material:</strong><br />{{ course.learning_material }}
         </div>
-        <div v-if="role === 'student' && course.is_registered" style="max-width: 320px">
-          <div style="font-size: 12px; font-weight: 600; margin-bottom: 4px">
+        <div v-if="role === 'student' && course.is_registered" style="max-width: 340px">
+          <div class="text-xs" style="font-weight: 600; margin-bottom: 5px">
             Course Progress: {{ course.registration?.progress_percent || 0 }}% ({{ course.registration?.status }})
           </div>
           <div class="progress-track">
@@ -98,8 +101,8 @@
         <div class="card-header"><h3>Course Q&amp;A Activities</h3></div>
         <div v-if="!course.activities?.length" class="empty-state">No activities created for this course yet.</div>
 
-        <div v-for="act in course.activities" :key="act.id" class="card" style="margin-bottom: 14px; background: var(--erp-surface-subtle)">
-          <div class="card-header" style="margin-bottom: 10px">
+        <div v-for="act in course.activities" :key="act.id" class="card-subtle">
+          <div class="card-header">
             <div>
               <h3>{{ act.title }}</h3>
               <p class="card-subtitle">
@@ -110,18 +113,18 @@
               {{ act.is_published ? "Published" : "Draft" }}
             </span>
           </div>
-          <p v-if="act.instructions" class="muted" style="margin: 0 0 10px">{{ act.instructions }}</p>
+          <p v-if="act.instructions" class="muted" style="margin-bottom: 12px">{{ act.instructions }}</p>
 
           <!-- Student submission flow -->
           <template v-if="role === 'student'">
             <div v-if="!course.is_registered" class="muted">Register for this course to submit answers.</div>
             <div v-else>
-              <div v-for="(q, idx) in act.questions" :key="idx" class="erp-field" style="margin-bottom: 10px">
+              <div v-for="(q, idx) in act.questions" :key="idx" class="erp-field" style="margin-bottom: 12px">
                 <span class="erp-field-label">Q{{ idx + 1 }}. {{ q }}</span>
                 <textarea
                   v-model="studentAnswers[act.id][idx]"
                   class="erp-textarea"
-                  style="min-height: 64px"
+                  style="min-height: 68px"
                   placeholder="Write your answer..."
                 ></textarea>
               </div>
@@ -136,7 +139,7 @@
                   </template>
                 </span>
               </div>
-              <p v-if="act.my_submission?.feedback" class="notice-box success" style="margin-top: 10px">
+              <p v-if="act.my_submission?.feedback" class="notice-box success" style="margin-top: 12px; margin-bottom: 0">
                 <strong>Professor Feedback:</strong> {{ act.my_submission.feedback }}
               </p>
             </div>
@@ -144,8 +147,8 @@
 
           <!-- Professor / HOD review & grading -->
           <template v-else>
-            <ol style="margin: 0 0 12px; padding-left: 18px; font-size: 13px">
-              <li v-for="(q, idx) in act.questions" :key="idx">{{ q }}</li>
+            <ol style="margin: 0 0 14px; padding-left: 20px; font-size: 13px">
+              <li v-for="(q, idx) in act.questions" :key="idx" style="margin-bottom: 4px">{{ q }}</li>
             </ol>
             <div v-if="!act.submissions?.length" class="muted">No student submissions yet.</div>
             <div v-else class="table-wrap">
@@ -157,7 +160,7 @@
                   <tr v-for="sub in act.submissions" :key="sub.id">
                     <td class="cell-primary">{{ sub.student_name }}</td>
                     <td>
-                      <div v-for="(ans, i) in sub.answers" :key="i" style="font-size: 12px; margin-bottom: 4px">
+                      <div v-for="(ans, i) in sub.answers" :key="i" class="text-xs" style="margin-bottom: 4px">
                         <strong>A{{ i + 1 }}:</strong> {{ ans }}
                       </div>
                     </td>
@@ -170,14 +173,14 @@
                           min="0"
                           :max="act.max_marks"
                           step="0.5"
-                          class="erp-input"
-                          style="width: 78px"
+                          class="erp-input erp-input-marks"
+                          aria-label="Marks awarded"
                           placeholder="Marks"
                         />
                         <input
                           v-model="gradeDrafts[sub.id].feedback"
-                          class="erp-input"
-                          style="width: 170px"
+                          class="erp-input erp-input-feedback"
+                          aria-label="Grading feedback"
                           placeholder="Feedback"
                         />
                       </div>

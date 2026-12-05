@@ -1,14 +1,19 @@
 <template>
   <div>
-    <div v-if="error" class="notice-box danger">{{ error }}</div>
-    <div v-if="loading" class="card"><p class="muted">Loading profile form...</p></div>
+    <div v-if="error" class="notice-box danger" role="alert">{{ error }}</div>
+    <div v-if="loading" class="loading-state" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>Loading profile form...</span>
+    </div>
 
     <section v-else-if="profile && !profile.is_editable" class="card">
       <div class="card-header"><h3>Profile Locked</h3></div>
       <p class="muted">
         Your profile is currently <strong>{{ profile.status }}</strong> and cannot be modified.
       </p>
-      <router-link class="btn" to="/profile">Back to Profile</router-link>
+      <div class="erp-form-actions">
+        <router-link class="btn" to="/profile">Back to Profile</router-link>
+      </div>
     </section>
 
     <section v-else-if="profile" class="card">
@@ -22,7 +27,7 @@
       <form @submit.prevent="handleSave">
         <div class="erp-form-grid">
           <label class="erp-field">
-            <span class="erp-field-label">Full Name</span>
+            <span class="erp-field-label">Full Name *</span>
             <input v-model="form.full_name" class="erp-input" required />
           </label>
           <label class="erp-field">

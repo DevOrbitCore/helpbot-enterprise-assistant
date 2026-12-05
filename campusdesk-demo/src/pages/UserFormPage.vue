@@ -1,7 +1,7 @@
 <template>
   <div>
-    <div v-if="error" class="notice-box danger">{{ error }}</div>
-    <div v-if="successMsg" class="notice-box success">{{ successMsg }}</div>
+    <div v-if="error" class="notice-box danger" role="alert">{{ error }}</div>
+    <div v-if="successMsg" class="notice-box success" role="status">{{ successMsg }}</div>
 
     <section class="card">
       <div class="card-header">
@@ -78,7 +78,7 @@
       </div>
       <form class="erp-form-grid" @submit.prevent="handlePasswordReset">
         <label class="erp-field">
-          <span class="erp-field-label">New Password (min 8 characters)</span>
+          <span class="erp-field-label">New Password (min 8 characters) *</span>
           <input v-model="newPassword" type="password" class="erp-input" minlength="8" required />
         </label>
         <div class="erp-field" style="justify-content: flex-end">

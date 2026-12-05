@@ -1,13 +1,16 @@
 <template>
   <div>
-    <div class="notice-box warning">
+    <div class="notice-box warning" role="note">
       <strong>Simulated Demo Payment Gateway:</strong> No real payment provider is connected. Do not
       enter real card numbers, CVV, or banking credentials. Choose a simulated outcome below to test
       database updates and receipt generation.
     </div>
 
-    <div v-if="error" class="notice-box danger">{{ error }}</div>
-    <div v-if="loading" class="card"><p class="muted">Loading fee details...</p></div>
+    <div v-if="error" class="notice-box danger" role="alert">{{ error }}</div>
+    <div v-if="loading" class="loading-state" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>Loading fee details...</span>
+    </div>
 
     <section v-else-if="receiptResult" class="card">
       <div class="card-header">
@@ -44,7 +47,7 @@
         </div>
       </div>
 
-      <dl class="erp-kv-list" style="margin-bottom: 18px">
+      <dl class="erp-kv-list" style="margin-bottom: 20px">
         <div class="erp-kv-row"><dt>Total Assigned</dt><dd>${{ Number(fee.amount).toFixed(2) }}</dd></div>
         <div class="erp-kv-row"><dt>Already Paid</dt><dd>${{ Number(fee.paid_amount).toFixed(2) }}</dd></div>
         <div class="erp-kv-row"><dt>Remaining Balance</dt><dd><strong>${{ Number(fee.balance_due).toFixed(2) }}</strong></dd></div>

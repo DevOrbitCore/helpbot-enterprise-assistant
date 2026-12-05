@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div v-if="error" class="notice-box danger">{{ error }}</div>
+    <div v-if="error" class="notice-box danger" role="alert">{{ error }}</div>
 
     <section class="card">
       <div class="card-header">
@@ -33,11 +33,11 @@
             </select>
           </label>
           <label class="erp-field">
-            <span class="erp-field-label">Academic Year</span>
+            <span class="erp-field-label">Academic Year *</span>
             <input v-model="form.academic_year" class="erp-input" required />
           </label>
           <label class="erp-field">
-            <span class="erp-field-label">Course Duration</span>
+            <span class="erp-field-label">Course Duration *</span>
             <input v-model="form.duration" class="erp-input" required />
           </label>
           <label class="erp-field">

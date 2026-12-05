@@ -1,7 +1,7 @@
 <template>
   <div>
-    <div v-if="error" class="notice-box danger">{{ error }}</div>
-    <div v-if="successMsg" class="notice-box success">{{ successMsg }}</div>
+    <div v-if="error" class="notice-box danger" role="alert">{{ error }}</div>
+    <div v-if="successMsg" class="notice-box success" role="status">{{ successMsg }}</div>
 
     <section class="card">
       <div class="card-header">
@@ -10,12 +10,22 @@
           <p class="card-subtitle">Review submitted profiles, approve, reject with feedback, or reopen locked records.</p>
         </div>
         <div class="toolbar">
-          <select v-model="typeFilter" class="erp-select" style="width: 145px" @change="loadProfiles">
+          <select
+            v-model="typeFilter"
+            class="erp-select erp-select-filter"
+            aria-label="Filter by profile type"
+            @change="loadProfiles"
+          >
             <option value="">All Types</option>
             <option value="student">Students</option>
             <option value="professor">Professors</option>
           </select>
-          <select v-model="statusFilter" class="erp-select" style="width: 145px" @change="loadProfiles">
+          <select
+            v-model="statusFilter"
+            class="erp-select erp-select-filter"
+            aria-label="Filter by approval status"
+            @change="loadProfiles"
+          >
             <option value="">All Statuses</option>
             <option value="Submitted">Submitted</option>
             <option value="Approved">Approved</option>
@@ -25,7 +35,10 @@
         </div>
       </div>
 
-      <div v-if="loading" class="empty-state">Loading profiles...</div>
+      <div v-if="loading" class="loading-state" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Loading profiles...</span>
+      </div>
       <div v-else-if="!profiles.length" class="empty-state">No profiles match the selected filters.</div>
       <div v-else class="table-wrap">
         <table class="data-table">
@@ -41,15 +54,15 @@
           </thead>
           <tbody>
             <tr v-for="p in profiles" :key="`${p.profile_type}-${p.id}`">
-              <td style="text-transform: capitalize">{{ p.profile_type }}</td>
+              <td class="capitalize">{{ p.profile_type }}</td>
               <td><span class="erp-code-pill">{{ p.student_code || p.professor_code }}</span></td>
               <td>
                 <div class="cell-primary">{{ p.full_name }}</div>
-                <div class="muted" style="font-size: 12px">{{ p.email }}</div>
+                <div class="muted text-xs">{{ p.email }}</div>
               </td>
               <td>
                 <div>{{ p.department_name || "—" }}</div>
-                <div class="muted" style="font-size: 12px">
+                <div class="muted text-xs">
                   {{ p.profile_type === "student" ? (p.program || "No program") : (p.designation || "No designation") }}
                 </div>
               </td>
@@ -57,7 +70,7 @@
                 <span class="erp-badge" :class="badgeClass(p.status)">{{ p.status }}</span>
               </td>
               <td class="col-action">
-                <div class="toolbar" style="justify-content: flex-end">
+                <div class="toolbar toolbar-end">
                   <button
                     v-if="p.status === 'Submitted'"
                     type="button"

@@ -1,12 +1,12 @@
 /* ==========================================================================
-   CampusDesk Enterprise ERP — Pantone-Inspired Design System Tokens
+   CampusDesk Enterprise ERP — Design System Tokens
    ==========================================================================
-   Palette inspiration:
-   - Primary Brand:   Pantone 19-4052 TCX Classic Blue (#0F4C81)
-   - Sidebar Anchor:  Pantone 19-4024 TCX Dress Blues / Eclipse (#1B263B)
-   - Secondary Slate: Pantone 17-4021 TCX Blue Slate (#4E6782)
-   - Neutral Canvas:  Pantone 11-4201 TCX Cloud Dancer tint (#F5F6F8)
-   - Semantic Status: Pantone Spruce Green, Ochre Amber, Marsala Red
+   Palette:
+   - Primary Brand:   Classic Blue (#0F4C81)
+   - Sidebar Anchor:  Deep Navy (#1B263B)
+   - Secondary Slate: Blue Slate (#4E6782)
+   - Neutral Canvas:  Soft Mist (#F4F6F9)
+   - Semantic Status: Spruce Green, Ochre Amber, Marsala Crimson
    ========================================================================== */
 
 :root {
@@ -19,11 +19,12 @@
 
   --erp-secondary: #4e6782;
   --erp-secondary-soft: #eff3f7;
+  --erp-crimson: #9e2a37;
 
-  /* Sidebar Surface Tokens (Pantone Eclipse / Dress Blues) */
+  /* Sidebar Surface Tokens */
   --erp-sidebar-bg: #1b263b;
   --erp-sidebar-elevated: #24344d;
-  --erp-sidebar-active-bg: rgba(255, 255, 255, 0.1);
+  --erp-sidebar-active-bg: rgba(255, 255, 255, 0.11);
   --erp-sidebar-active-indicator: #68a4d9;
   --erp-sidebar-border: #2c3e59;
   --erp-sidebar-text: #cfd8e3;
@@ -31,7 +32,7 @@
   --erp-sidebar-muted: #8fa3bc;
 
   /* Neutral Canvas & Surface Tokens */
-  --erp-canvas: #f5f6f8;
+  --erp-canvas: #f4f6f9;
   --erp-surface: #ffffff;
   --erp-surface-subtle: #f8fafc;
   --erp-surface-hover: #f1f5f9;
@@ -46,7 +47,7 @@
   /* Typography Color Tokens (WCAG AA/AAA Contrast) */
   --erp-text-primary: #1a2433;
   --erp-text-secondary: #4b5b6e;
-  --erp-text-muted: #66768a;
+  --erp-text-muted: #64748b;
 
   /* Semantic Status Tokens */
   --erp-success-bg: #e8f5f0;
@@ -79,10 +80,10 @@
   --erp-text-lg: 1.0625rem;    /* 17px */
   --erp-text-xl: 1.25rem;      /* 20px */
 
-  /* Layout & Spacing Scale (Optimized for 100% Browser Zoom) */
-  --erp-sidebar-width: 256px;
-  --erp-header-height: 62px;
-  --erp-content-max-width: 1180px;
+  /* Layout & Spacing Scale */
+  --erp-sidebar-width: 260px;
+  --erp-header-height: 64px;
+  --erp-content-max-width: 1220px;
 
   --erp-space-1: 4px;
   --erp-space-2: 8px;
@@ -95,31 +96,19 @@
   /* Radii */
   --erp-radius-sm: 4px;
   --erp-radius-md: 6px;
-  --erp-radius-lg: 8px;
+  --erp-radius-lg: 10px;
+  --erp-radius-xl: 14px;
   --erp-radius-pill: 999px;
 
-  /* Elevation / Shadows (Subtle Enterprise Depth) */
+  /* Elevation / Shadows */
   --erp-shadow-xs: 0 1px 2px rgba(26, 36, 51, 0.04);
-  --erp-shadow-sm: 0 1px 3px rgba(26, 36, 51, 0.06), 0 1px 2px rgba(26, 36, 51, 0.03);
+  --erp-shadow-sm: 0 1px 3px rgba(26, 36, 51, 0.07), 0 1px 2px rgba(26, 36, 51, 0.04);
+  --erp-shadow-md: 0 8px 24px rgba(26, 36, 51, 0.1), 0 2px 6px rgba(26, 36, 51, 0.05);
+  --erp-shadow-lg: 0 20px 48px rgba(26, 36, 51, 0.2), 0 4px 12px rgba(26, 36, 51, 0.08);
   --erp-shadow-focus: 0 0 0 3px rgba(15, 76, 129, 0.18);
 
   /* Motion & Transitions */
   --erp-ease: cubic-bezier(0.2, 0, 0, 1);
   --erp-duration-fast: 140ms;
   --erp-duration-normal: 200ms;
-
-  /* Legacy Variable Aliases (Preserved for Backwards Compatibility) */
-  --cd-bg: var(--erp-canvas);
-  --cd-surface: var(--erp-surface);
-  --cd-sidebar: var(--erp-sidebar-bg);
-  --cd-sidebar-text: var(--erp-sidebar-text);
-  --cd-sidebar-active: var(--erp-sidebar-elevated);
-  --cd-accent: var(--erp-primary);
-  --cd-border: var(--erp-border);
-  --cd-text: var(--erp-text-primary);
-  --cd-muted: var(--erp-text-secondary);
-  --cd-ok-bg: var(--erp-success-bg);
-  --cd-ok-text: var(--erp-success-text);
-  --cd-warn-bg: var(--erp-warning-bg);
-  --cd-warn-text: var(--erp-warning-text);
 }

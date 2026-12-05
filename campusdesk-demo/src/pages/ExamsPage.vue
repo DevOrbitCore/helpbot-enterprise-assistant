@@ -1,7 +1,7 @@
 <template>
   <div>
-    <div v-if="error" class="notice-box danger">{{ error }}</div>
-    <div v-if="successMsg" class="notice-box success">{{ successMsg }}</div>
+    <div v-if="error" class="notice-box danger" role="alert">{{ error }}</div>
+    <div v-if="successMsg" class="notice-box success" role="status">{{ successMsg }}</div>
 
     <section class="card">
       <div class="card-header">
@@ -16,7 +16,10 @@
         <router-link v-if="canManage" class="btn btn-primary" to="/exams/new">Create Examination</router-link>
       </div>
 
-      <div v-if="loading" class="empty-state">Loading examinations...</div>
+      <div v-if="loading" class="loading-state" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Loading examinations...</span>
+      </div>
       <div v-else-if="!exams.length" class="empty-state">No examinations found.</div>
       <div v-else class="table-wrap">
         <table class="data-table">
@@ -35,13 +38,13 @@
             <tr v-for="e in exams" :key="e.id">
               <td>
                 <div class="cell-primary">{{ e.title }}</div>
-                <div class="muted" style="font-size: 12px">{{ e.question_count }} questions · {{ e.professor_name }}</div>
+                <div class="muted text-xs">{{ e.question_count }} questions · {{ e.professor_name }}</div>
               </td>
               <td><span class="erp-code-pill">{{ e.course_code }}</span></td>
               <td class="cell-nowrap">{{ e.duration_minutes }} min</td>
-              <td class="cell-nowrap" style="font-size: 12px">
+              <td class="cell-nowrap text-xs">
                 <div>{{ (e.start_at || "").slice(0, 16).replace("T", " ") }}</div>
-                <div class="muted">to {{ (e.end_at || "").slice(0, 16).replace("T", " ") }}</div>
+                <div class="muted text-xs">to {{ (e.end_at || "").slice(0, 16).replace("T", " ") }}</div>
               </td>
               <td v-if="role === 'student'">
                 <span v-if="!e.attempt_status" class="erp-badge erp-badge-info">Not Started</span>
@@ -55,10 +58,10 @@
                 <span class="erp-badge" :class="e.is_published ? 'erp-badge-success' : 'erp-badge-neutral'">
                   {{ e.is_published ? "Published" : "Draft" }}
                 </span>
-                <span class="muted" style="margin-left: 6px; font-size: 12px">{{ e.attempt_count }} attempts</span>
+                <span class="muted text-xs" style="margin-left: 6px">{{ e.attempt_count }} attempts</span>
               </td>
               <td class="col-action">
-                <div class="toolbar" style="justify-content: flex-end">
+                <div class="toolbar toolbar-end">
                   <router-link
                     v-if="role === 'student'"
                     class="btn btn-sm"

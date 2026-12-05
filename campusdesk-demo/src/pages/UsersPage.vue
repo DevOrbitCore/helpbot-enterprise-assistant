@@ -1,7 +1,7 @@
 <template>
   <div>
-    <div v-if="error" class="notice-box danger">{{ error }}</div>
-    <div v-if="successMsg" class="notice-box success">{{ successMsg }}</div>
+    <div v-if="error" class="notice-box danger" role="alert">{{ error }}</div>
+    <div v-if="successMsg" class="notice-box success" role="status">{{ successMsg }}</div>
 
     <section class="card">
       <div class="card-header">
@@ -13,12 +13,17 @@
           <input
             v-model="search"
             type="search"
-            class="erp-input"
-            style="width: 210px"
+            class="erp-input erp-input-search"
+            aria-label="Search users by name, email, or username"
             placeholder="Search name, email, username..."
-            @input="loadUsers"
+            @input="debouncedLoadUsers"
           />
-          <select v-model="roleFilter" class="erp-select" style="width: 150px" @change="loadUsers">
+          <select
+            v-model="roleFilter"
+            class="erp-select erp-select-filter"
+            aria-label="Filter users by role"
+            @change="loadUsers"
+          >
             <option value="">All Roles</option>
             <option value="student">Students</option>
             <option value="professor">Professors</option>
@@ -28,7 +33,10 @@
         </div>
       </div>
 
-      <div v-if="loading" class="empty-state">Loading user accounts...</div>
+      <div v-if="loading" class="loading-state" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Loading user accounts...</span>
+      </div>
       <div v-else-if="!users.length" class="empty-state">No user accounts match your filter.</div>
       <div v-else class="table-wrap">
         <table class="data-table">
@@ -50,18 +58,18 @@
               <td class="cell-primary">{{ u.full_name }}</td>
               <td>
                 <div><code>{{ u.username }}</code></div>
-                <div class="muted" style="font-size: 12px">{{ u.email }}</div>
+                <div class="muted text-xs">{{ u.email }}</div>
               </td>
-              <td style="text-transform: capitalize">{{ u.role }}</td>
+              <td class="capitalize">{{ u.role }}</td>
               <td>{{ u.department_name || "—" }}</td>
-              <td><span class="erp-badge erp-badge-neutral">{{ u.profile_status }}</span></td>
+              <td><span class="erp-badge" :class="profileBadge(u.profile_status)">{{ u.profile_status }}</span></td>
               <td>
                 <span class="erp-badge" :class="u.is_active ? 'erp-badge-success' : 'erp-badge-danger'">
                   {{ u.is_active ? "Active" : "Inactive" }}
                 </span>
               </td>
               <td class="col-action">
-                <div class="toolbar" style="justify-content: flex-end">
+                <div class="toolbar toolbar-end">
                   <router-link class="btn btn-sm" :to="`/users/${u.id}/edit`">Edit</router-link>
                   <button
                     v-if="u.id !== authStore.user?.id"
@@ -90,7 +98,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 import { apiRequest } from "../services/api.js";
 import { authStore } from "../services/authStore.js";
 
@@ -100,6 +108,21 @@ const roleFilter = ref("");
 const loading = ref(true);
 const error = ref("");
 const successMsg = ref("");
+let searchTimer = null;
+
+function profileBadge(st) {
+  if (st === "Approved") return "erp-badge-success";
+  if (st === "Submitted") return "erp-badge-warning";
+  if (st === "Rejected") return "erp-badge-danger";
+  return "erp-badge-neutral";
+}
+
+function debouncedLoadUsers() {
+  if (searchTimer) clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    loadUsers();
+  }, 220);
+}
 
 async function loadUsers() {
   loading.value = true;
@@ -146,4 +169,7 @@ async function deleteUser(user) {
 }
 
 onMounted(loadUsers);
+onBeforeUnmount(() => {
+  if (searchTimer) clearTimeout(searchTimer);
+});
 </script>

@@ -1,8 +1,11 @@
 <template>
   <div>
-    <div v-if="error" class="notice-box danger">{{ error }}</div>
-    <div v-if="successMsg" class="notice-box success">{{ successMsg }}</div>
-    <div v-if="loading" class="card"><p class="muted">Loading examination attempts...</p></div>
+    <div v-if="error" class="notice-box danger" role="alert">{{ error }}</div>
+    <div v-if="successMsg" class="notice-box success" role="status">{{ successMsg }}</div>
+    <div v-if="loading" class="loading-state" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>Loading examination attempts...</span>
+    </div>
 
     <template v-else-if="exam">
       <section class="card">
@@ -29,11 +32,11 @@
 
         <div v-if="!exam.attempts?.length" class="empty-state">No student attempts recorded yet.</div>
 
-        <div v-for="att in exam.attempts" :key="att.id" class="card" style="background: var(--erp-surface-subtle); margin-bottom: 14px">
+        <div v-for="att in exam.attempts" :key="att.id" class="card-subtle">
           <div class="card-header">
             <div>
               <strong>{{ att.student_name }}</strong>
-              <span class="muted" style="margin-left: 8px">{{ att.student_code }}</span>
+              <span class="muted text-xs" style="margin-left: 8px">{{ att.student_code }}</span>
             </div>
             <div class="toolbar">
               <span class="erp-badge erp-badge-info">{{ att.status }}</span>
@@ -49,24 +52,25 @@
               <tbody>
                 <tr v-for="q in exam.questions" :key="q.id">
                   <td>{{ q.prompt }}</td>
-                  <td>{{ q.question_type }}</td>
+                  <td class="cell-nowrap">{{ q.question_type }}</td>
                   <td>{{ getAns(att, q.id)?.answer_text || "—" }}</td>
-                  <td>
+                  <td class="cell-nowrap">
                     <input
                       v-model.number="evalDrafts[att.id][q.id].marks_awarded"
                       type="number"
                       min="0"
                       :max="q.marks"
                       step="0.5"
-                      class="erp-input"
-                      style="width: 80px"
+                      class="erp-input erp-input-marks"
+                      aria-label="Marks awarded"
                     />
-                    <span class="muted" style="font-size: 11.5px; margin-left: 4px">/ {{ q.marks }}</span>
+                    <span class="muted text-xs" style="margin-left: 4px">/ {{ q.marks }}</span>
                   </td>
                   <td>
                     <input
                       v-model="evalDrafts[att.id][q.id].feedback"
                       class="erp-input"
+                      aria-label="Question feedback"
                       placeholder="Optional feedback"
                     />
                   </td>

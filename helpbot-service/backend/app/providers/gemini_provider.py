@@ -7,7 +7,6 @@ and reports a clear configuration status without crashing.
 
 from __future__ import annotations
 
-import json
 import logging
 
 from app.core.config import Settings
