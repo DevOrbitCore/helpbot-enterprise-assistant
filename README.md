@@ -1,4 +1,4 @@
-# Test CampusDesk — Role-Based Academic ERP & Contextual AI HelpBot Suite
+# CampusDesk — Role-Based Academic ERP & Contextual AI HelpBot Suite
 
 CampusDesk is a modular, role-based Academic ERP system featuring **HOD**, **Professor**, and **Student** workspaces, persistent SQLite storage with versioned SQL migrations, backend-enforced RBAC, and an independent Shadow DOM **AI HelpBot** powered by the Google Gemini API with dynamic current-page analysis.
 
@@ -23,7 +23,6 @@ Demo accounts are created by `campusdesk-demo/backend/scripts/seed_erp.py` and s
 ## Local Setup & Running All 3 Services
 
 ### 1. Start the CampusDesk Academic ERP Backend (Port `8100`)
-
 ```bash
 cd campusdesk-demo/backend
 cp .env.example .env
@@ -33,7 +32,6 @@ python3 scripts/run_erp.py
 ```
 
 ### 2. Start the HelpBot AI Service (Port `8200`)
-
 ```bash
 cd helpbot-service
 cp .env.example .env
@@ -44,18 +42,15 @@ python3 scripts/run_dev.py
 ```
 
 ### 3. Start the CampusDesk ERP Frontend (Port `5173`)
-
 ```bash
 cd campusdesk-demo
 cp .env.example .env.local
 npm install
 npm run dev
 ```
-
 Open `http://127.0.0.1:5173` in your browser at 100% zoom and sign in using any of the seeded role accounts above.
 
 ## Running Automated Verification Tests
-
 ```bash
 # 1. Academic ERP Backend End-to-End Suite (Auth, RBAC, All Role Workflows, HelpBot Guardrails)
 cd campusdesk-demo/backend
