@@ -147,7 +147,7 @@
           >
             <span class="status-dot" aria-hidden="true"></span>
             {{ helpbotState.connected ? "HelpBot Connected" : "HelpBot Offline (Portal Active)" }}
-          </span>
+          </button>
         </div>
       </header>
 
