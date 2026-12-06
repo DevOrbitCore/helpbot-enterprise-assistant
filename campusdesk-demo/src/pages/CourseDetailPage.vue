@@ -37,12 +37,12 @@
           </div>
         </div>
 
-        <p style="margin: 0 0 14px">{{ course.description || "No description provided." }}</p>
-        <div v-if="course.learning_material" class="notice-box" style="white-space: pre-wrap">
+        <p class="erp-mb-4">{{ course.description || "No description provided." }}</p>
+        <div v-if="course.learning_material" class="notice-box erp-prewrap">
           <strong>Learning Material:</strong><br />{{ course.learning_material }}
         </div>
-        <div v-if="role === 'student' && course.is_registered" style="max-width: 340px">
-          <div class="text-xs" style="font-weight: 600; margin-bottom: 5px">
+        <div v-if="role === 'student' && course.is_registered" class="erp-progress-box">
+          <div class="erp-progress-label">
             Course Progress: {{ course.registration?.progress_percent || 0 }}% ({{ course.registration?.status }})
           </div>
           <div class="progress-track">
@@ -113,18 +113,17 @@
               {{ act.is_published ? "Published" : "Draft" }}
             </span>
           </div>
-          <p v-if="act.instructions" class="muted" style="margin-bottom: 12px">{{ act.instructions }}</p>
+          <p v-if="act.instructions" class="muted erp-mb-3">{{ act.instructions }}</p>
 
           <!-- Student submission flow -->
           <template v-if="role === 'student'">
             <div v-if="!course.is_registered" class="muted">Register for this course to submit answers.</div>
             <div v-else>
-              <div v-for="(q, idx) in act.questions" :key="idx" class="erp-field" style="margin-bottom: 12px">
+              <div v-for="(q, idx) in act.questions" :key="idx" class="erp-field erp-mb-3">
                 <span class="erp-field-label">Q{{ idx + 1 }}. {{ q }}</span>
                 <textarea
                   v-model="studentAnswers[act.id][idx]"
-                  class="erp-textarea"
-                  style="min-height: 68px"
+                  class="erp-textarea erp-textarea-compact"
                   placeholder="Write your answer..."
                 ></textarea>
               </div>
@@ -139,7 +138,7 @@
                   </template>
                 </span>
               </div>
-              <p v-if="act.my_submission?.feedback" class="notice-box success" style="margin-top: 12px; margin-bottom: 0">
+              <p v-if="act.my_submission?.feedback" class="notice-box success erp-mt-3 erp-mb-0">
                 <strong>Professor Feedback:</strong> {{ act.my_submission.feedback }}
               </p>
             </div>
@@ -147,8 +146,8 @@
 
           <!-- Professor / HOD review & grading -->
           <template v-else>
-            <ol style="margin: 0 0 14px; padding-left: 20px; font-size: 13px">
-              <li v-for="(q, idx) in act.questions" :key="idx" style="margin-bottom: 4px">{{ q }}</li>
+            <ol class="erp-question-list">
+              <li v-for="(q, idx) in act.questions" :key="idx">{{ q }}</li>
             </ol>
             <div v-if="!act.submissions?.length" class="muted">No student submissions yet.</div>
             <div v-else class="table-wrap">
@@ -160,7 +159,7 @@
                   <tr v-for="sub in act.submissions" :key="sub.id">
                     <td class="cell-primary">{{ sub.student_name }}</td>
                     <td>
-                      <div v-for="(ans, i) in sub.answers" :key="i" class="text-xs" style="margin-bottom: 4px">
+                      <div v-for="(ans, i) in sub.answers" :key="i" class="erp-answer-item">
                         <strong>A{{ i + 1 }}:</strong> {{ ans }}
                       </div>
                     </td>

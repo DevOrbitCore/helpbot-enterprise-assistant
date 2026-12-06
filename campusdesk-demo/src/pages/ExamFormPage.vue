@@ -60,7 +60,7 @@
           </div>
         </div>
 
-        <div class="card-header" style="margin-top: 22px">
+        <div class="card-header erp-section-gap">
           <h3>Examination Questions ({{ form.questions.length }})</h3>
           <button type="button" class="btn btn-sm" @click="addQuestion">Add Question</button>
         </div>
@@ -92,7 +92,7 @@
             </label>
             <label class="erp-field full-span">
               <span class="erp-field-label">Question Prompt *</span>
-              <textarea v-model="q.prompt" class="erp-textarea" style="min-height: 64px" required></textarea>
+              <textarea v-model="q.prompt" class="erp-textarea erp-textarea-compact" required></textarea>
             </label>
             <label v-if="q.question_type === 'mcq'" class="erp-field">
               <span class="erp-field-label">Options (comma-separated) *</span>
