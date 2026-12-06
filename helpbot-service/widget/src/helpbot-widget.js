@@ -195,8 +195,11 @@ export class HelpBotAssistantElement extends HTMLElement {
       enrichedContextProvider
     );
 
-    if (this._config.accent_color) {
-      this.style.setProperty("--hb-accent", this._config.accent_color);
+    if (
+      this._config.accent_color &&
+      this._config.accent_color.toLowerCase() !== "#d95d24"
+    ) {
+      this.style.setProperty("--hb-brand-orange", this._config.accent_color);
     }
 
     const initialCtx = this._contextProvider ? this._contextProvider() : {};
@@ -235,12 +238,15 @@ export class HelpBotAssistantElement extends HTMLElement {
         ${this._isOpen ? "" : "hidden"}
       >
         <header class="hb-header">
-          <div class="hb-title-group">
-            <h2 class="hb-title">${escapeHtml(title)}</h2>
-            <span class="hb-status" aria-live="polite">
-              <span class="hb-status-dot" data-role="status-dot"></span>
-              <span data-role="status-text">${escapeHtml(this._statusText)}</span>
-            </span>
+          <div class="hb-header-brand">
+            <span class="hb-brand-mark" aria-hidden="true">HB</span>
+            <div class="hb-title-group">
+              <h2 class="hb-title">${escapeHtml(title)}</h2>
+              <span class="hb-status" aria-live="polite">
+                <span class="hb-status-dot" data-role="status-dot"></span>
+                <span data-role="status-text">${escapeHtml(this._statusText)}</span>
+              </span>
+            </div>
           </div>
           <div class="hb-header-actions">
             <button type="button" class="hb-icon-btn" data-action="toggle-expand" aria-label="Expand or compact panel">
@@ -290,8 +296,13 @@ export class HelpBotAssistantElement extends HTMLElement {
         aria-expanded="${this._isOpen ? "true" : "false"}"
         aria-label="Open HelpBot AI assistant"
       >
-        <span class="hb-launcher-dot" aria-hidden="true"></span>
+        <svg class="hb-launcher-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          <path d="M9 10h6" />
+          <path d="M9 14h3" />
+        </svg>
         <span>HelpBot AI</span>
+        <span class="hb-launcher-dot" aria-hidden="true"></span>
       </button>
     `;
 

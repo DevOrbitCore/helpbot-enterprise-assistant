@@ -36,7 +36,7 @@
           <div class="card-header">
             <div>
               <strong>{{ att.student_name }}</strong>
-              <span class="muted text-xs" style="margin-left: 8px">{{ att.student_code }}</span>
+              <span class="muted text-xs erp-inline-meta">{{ att.student_code }}</span>
             </div>
             <div class="toolbar">
               <span class="erp-badge erp-badge-info">{{ att.status }}</span>
@@ -64,12 +64,12 @@
                       class="erp-input erp-input-marks"
                       aria-label="Marks awarded"
                     />
-                    <span class="muted text-xs" style="margin-left: 4px">/ {{ q.marks }}</span>
+                    <span class="muted text-xs erp-inline-meta-tight">/ {{ q.marks }}</span>
                   </td>
                   <td>
                     <input
                       v-model="evalDrafts[att.id][q.id].feedback"
-                      class="erp-input"
+                      class="erp-input erp-input-feedback"
                       aria-label="Question feedback"
                       placeholder="Optional feedback"
                     />

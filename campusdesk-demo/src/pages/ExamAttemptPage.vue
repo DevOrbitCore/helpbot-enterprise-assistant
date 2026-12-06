@@ -55,7 +55,7 @@
 
         <!-- Active Examination Interface -->
         <div v-else>
-          <div class="toolbar" style="margin-bottom: 16px" role="navigation" aria-label="Question navigator">
+          <div class="toolbar erp-q-nav" role="navigation" aria-label="Question navigator">
             <button
               v-for="(q, idx) in exam.questions"
               :key="q.id"
@@ -73,7 +73,7 @@
               <strong>Question {{ activeIndex + 1 }} of {{ exam.questions.length }}</strong>
               <span class="erp-badge erp-badge-info">{{ currentQuestion.marks }} Marks</span>
             </div>
-            <p style="font-size: 15px; font-weight: 500; margin: 0 0 14px">{{ currentQuestion.prompt }}</p>
+            <p class="erp-question-prompt">{{ currentQuestion.prompt }}</p>
 
             <div v-if="currentQuestion.question_type === 'mcq' || currentQuestion.question_type === 'true_false'">
               <label

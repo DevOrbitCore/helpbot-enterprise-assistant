@@ -46,9 +46,9 @@
               </td>
               <td>{{ c.professor_name }}</td>
               <td class="cell-nowrap">{{ c.duration }}</td>
-              <td v-if="role === 'student'" style="min-width: 130px">
+              <td v-if="role === 'student'" class="erp-progress-cell">
                 <template v-if="c.is_registered">
-                  <div class="text-xs" style="margin-bottom: 4px; font-weight: 500">
+                  <div class="erp-progress-label">
                     {{ c.progress_percent }}% ({{ c.registration_status }})
                   </div>
                   <div class="progress-track">

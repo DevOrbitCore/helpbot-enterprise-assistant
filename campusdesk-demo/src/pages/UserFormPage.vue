@@ -81,7 +81,7 @@
           <span class="erp-field-label">New Password (min 8 characters) *</span>
           <input v-model="newPassword" type="password" class="erp-input" minlength="8" required />
         </label>
-        <div class="erp-field" style="justify-content: flex-end">
+        <div class="erp-field erp-field-action-end">
           <button type="submit" class="btn btn-danger" :disabled="resetting">
             {{ resetting ? "Resetting..." : "Reset Password" }}
           </button>

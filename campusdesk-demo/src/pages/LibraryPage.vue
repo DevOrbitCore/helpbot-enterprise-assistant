@@ -83,7 +83,7 @@
         <div class="modal-header">
           <div>
             <strong>{{ viewingBook.title }}</strong>
-            <span class="muted text-xs" style="margin-left: 8px">{{ viewingBook.file_name }}</span>
+            <span class="muted text-xs erp-inline-meta">{{ viewingBook.file_name }}</span>
           </div>
           <div class="toolbar">
             <a class="btn btn-sm" :href="buildLibraryPdfUrl(viewingBook.id, true)">Download PDF</a>

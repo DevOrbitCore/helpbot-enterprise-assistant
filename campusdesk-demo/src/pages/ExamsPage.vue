@@ -58,7 +58,7 @@
                 <span class="erp-badge" :class="e.is_published ? 'erp-badge-success' : 'erp-badge-neutral'">
                   {{ e.is_published ? "Published" : "Draft" }}
                 </span>
-                <span class="muted text-xs" style="margin-left: 6px">{{ e.attempt_count }} attempts</span>
+                <span class="muted text-xs erp-inline-meta">{{ e.attempt_count }} attempts</span>
               </td>
               <td class="col-action">
                 <div class="toolbar toolbar-end">
