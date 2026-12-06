@@ -1,13 +1,20 @@
 /**
  * <helpbot-assistant> — Browser-native Shadow DOM Web Component.
  *
- * Framework-agnostic: works in Vue, React, Angular, or plain HTML host apps.
- * Receives configuration via `element.configure(config, contextProvider)`.
+ * Framework-agnostic, strictly isolated from host styles/APIs.
+ * Features:
+ * - Dynamic current-page DOM structure analyzer (strictly sanitized: never reads
+ *   passwords, tokens, payment fields, or private input values).
+ * - Automatic context re-analysis on route navigation & DOM updates without reopening.
+ * - Multi-page workflow continuity (preserves active conversation across route changes;
+ *   resets only when user_id changes).
+ * - Expandable/collapsible enterprise AI assistant UI.
  */
 
 import { HelpBotApiClient } from "./api-client.js";
 
 const STYLESHEET_PATH = "/widget/styles/helpbot-widget.css";
+const SENSITIVE_FIELD_RE = /(password|passwd|secret|token|card|cvv|cvc|ssn|bank|pin)/i;
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -16,6 +23,116 @@ function escapeHtml(value) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function cleanText(el) {
+  return String(el?.textContent || "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function isVisible(el) {
+  if (!el || el.hidden) return false;
+  if (el.closest("[hidden]")) return false;
+  if (el.closest("helpbot-assistant")) return false;
+  const style = window.getComputedStyle(el);
+  return style.display !== "none" && style.visibility !== "hidden";
+}
+
+/**
+ * Dynamically analyze the currently displayed host page DOM.
+ * Extracts ONLY structural UI metadata (headings, form labels/types, visible actions,
+ * table column headers, and status badges). Never reads input values or sensitive fields.
+ */
+export function analyzeVisiblePage(rootNode = null) {
+  if (typeof document === "undefined") return null;
+  const scope = rootNode || document.querySelector("main") || document.body;
+  if (!scope) return null;
+
+  const headings = [];
+  scope.querySelectorAll("h1, h2, h3, h4").forEach((el) => {
+    if (!isVisible(el)) return;
+    const text = cleanText(el);
+    if (text && !headings.includes(text) && headings.length < 20) {
+      headings.push(text.slice(0, 140));
+    }
+  });
+
+  const fields = [];
+  const seenLabels = new Set();
+  scope.querySelectorAll("input, select, textarea").forEach((el) => {
+    if (!isVisible(el)) return;
+    const type = (el.getAttribute("type") || el.tagName.toLowerCase()).toLowerCase();
+    const nameAttr = `${el.getAttribute("name") || ""} ${el.getAttribute("id") || ""} ${el.getAttribute("aria-label") || ""}`;
+    if (type === "hidden" || type === "password" || SENSITIVE_FIELD_RE.test(nameAttr)) {
+      return;
+    }
+
+    let label = el.getAttribute("aria-label") || "";
+    if (!label && el.id) {
+      const explicitLabel = scope.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+      if (explicitLabel) label = cleanText(explicitLabel);
+    }
+    if (!label) {
+      const parentLabel = el.closest("label");
+      if (parentLabel) {
+        const clone = parentLabel.cloneNode(true);
+        clone.querySelectorAll("input, select, textarea").forEach((n) => n.remove());
+        label = cleanText(clone);
+      }
+    }
+    if (!label) label = el.getAttribute("placeholder") || el.getAttribute("name") || "";
+    label = label.trim().slice(0, 120);
+    if (!label || SENSITIVE_FIELD_RE.test(label) || seenLabels.has(label)) return;
+    seenLabels.add(label);
+
+    if (fields.length < 30) {
+      fields.push({
+        label,
+        field_type: type,
+        required: Boolean(el.required),
+        disabled: Boolean(el.disabled || el.readOnly),
+      });
+    }
+  });
+
+  const actions = [];
+  scope.querySelectorAll("button, a.btn, [role='button']").forEach((el) => {
+    if (!isVisible(el) || el.disabled) return;
+    const text = cleanText(el) || el.getAttribute("aria-label") || "";
+    if (text && !actions.includes(text) && actions.length < 25) {
+      actions.push(text.slice(0, 80));
+    }
+  });
+
+  const tables = [];
+  scope.querySelectorAll("table").forEach((tbl) => {
+    if (!isVisible(tbl) || tables.length >= 6) return;
+    const cols = [];
+    tbl.querySelectorAll("thead th").forEach((th) => {
+      const t = cleanText(th);
+      if (t) cols.push(t.slice(0, 60));
+    });
+    if (cols.length) tables.push(cols);
+  });
+
+  const status_badges = [];
+  scope.querySelectorAll(".erp-badge, .status-badge, [data-status]").forEach((el) => {
+    if (!isVisible(el) || status_badges.length >= 15) return;
+    const t = cleanText(el);
+    if (t && !status_badges.includes(t)) status_badges.push(t.slice(0, 60));
+  });
+
+  const workflow_state = status_badges.length ? status_badges.slice(0, 3).join(" · ") : "";
+
+  return {
+    headings,
+    fields,
+    actions,
+    tables,
+    status_badges,
+    workflow_state,
+  };
 }
 
 export class HelpBotAssistantElement extends HTMLElement {
@@ -27,14 +144,19 @@ export class HelpBotAssistantElement extends HTMLElement {
     this._client = null;
     this._contextProvider = () => ({});
     this._isOpen = false;
+    this._isExpanded = false;
     this._isLoading = false;
     this._showHistory = false;
     this._conversationId = null;
+    this._lastUserId = null;
     this._messages = [];
     this._conversations = [];
-    this._connectionState = "connecting"; // connecting | ready | degraded | offline
+    this._latestSnapshot = null;
+    this._connectionState = "connecting";
     this._statusText = "Connecting...";
     this._errorMessage = "";
+    this._observer = null;
+    this._debounceTimer = null;
 
     this._handleContextChanged = this._handleContextChanged.bind(this);
     this._handleKeyDown = this._handleKeyDown.bind(this);
@@ -44,45 +166,69 @@ export class HelpBotAssistantElement extends HTMLElement {
     this._renderShell();
     window.addEventListener("helpbot:context-changed", this._handleContextChanged);
     window.addEventListener("keydown", this._handleKeyDown);
+    this._startDomObserver();
   }
 
   disconnectedCallback() {
     window.removeEventListener("helpbot:context-changed", this._handleContextChanged);
     window.removeEventListener("keydown", this._handleKeyDown);
+    if (this._observer) this._observer.disconnect();
+    if (this._debounceTimer) clearTimeout(this._debounceTimer);
   }
 
-  /**
-   * Initialize the widget with server-returned config and a host context callback.
-   * @param {object} config - Response from GET /api/widget-config
-   * @param {() => object} contextProvider - Function returning approved HostContext
-   */
   async configure(config, contextProvider) {
     this._config = config || {};
     this._contextProvider =
       typeof contextProvider === "function" ? contextProvider : () => ({});
+
+    const enrichedContextProvider = () => {
+      const base = this._contextProvider ? this._contextProvider() : {};
+      this._latestSnapshot = analyzeVisiblePage();
+      return {
+        ...base,
+        page_snapshot: this._latestSnapshot,
+      };
+    };
+
     this._client = new HelpBotApiClient(
       this._config.api_base_url,
-      this._contextProvider
+      enrichedContextProvider
     );
 
     if (this._config.accent_color) {
       this.style.setProperty("--hb-accent", this._config.accent_color);
     }
 
+    const initialCtx = this._contextProvider ? this._contextProvider() : {};
+    this._lastUserId = initialCtx.user_id || null;
+
     this._renderShell();
     this._updateContextBar();
     await this._refreshStatus();
   }
 
+  _startDomObserver() {
+    if (typeof MutationObserver === "undefined" || typeof document === "undefined") return;
+    if (this._observer) this._observer.disconnect();
+    this._observer = new MutationObserver(() => {
+      if (this._debounceTimer) clearTimeout(this._debounceTimer);
+      this._debounceTimer = setTimeout(() => {
+        this._latestSnapshot = analyzeVisiblePage();
+        this._updateContextBar();
+      }, 220);
+    });
+    this._observer.observe(document.body, { childList: true, subtree: true });
+  }
+
   _renderShell() {
     const apiBase = (this._config && this._config.api_base_url) || "";
     const cssUrl = apiBase ? `${apiBase.replace(/\/+$/, "")}${STYLESHEET_PATH}` : "";
-    const title = (this._config && this._config.widget_title) || "HelpBot Support Assistant";
+    const title = (this._config && this._config.widget_title) || "HelpBot AI Assistant";
 
     this.shadowRoot.innerHTML = `
       ${cssUrl ? `<link rel="stylesheet" href="${escapeHtml(cssUrl)}" />` : ""}
       <section
-        class="hb-panel"
+        class="hb-panel ${this._isExpanded ? "expanded" : ""}"
         role="dialog"
         aria-modal="false"
         aria-label="${escapeHtml(title)}"
@@ -97,6 +243,9 @@ export class HelpBotAssistantElement extends HTMLElement {
             </span>
           </div>
           <div class="hb-header-actions">
+            <button type="button" class="hb-icon-btn" data-action="toggle-expand" aria-label="Expand or compact panel">
+              ${this._isExpanded ? "Compact" : "Expand"}
+            </button>
             <button type="button" class="hb-icon-btn" data-action="toggle-history" aria-label="Toggle chat history">
               History
             </button>
@@ -110,8 +259,8 @@ export class HelpBotAssistantElement extends HTMLElement {
         </header>
 
         <div class="hb-context-bar">
-          <span>Active context</span>
-          <span class="hb-context-pill" data-role="context-pill">No context</span>
+          <span class="hb-context-label" data-role="context-summary">Analyzing current page...</span>
+          <span class="hb-context-pill" data-role="context-pill">Live</span>
         </div>
 
         <div class="hb-history-drawer" data-role="history-drawer" hidden>
@@ -127,7 +276,7 @@ export class HelpBotAssistantElement extends HTMLElement {
             class="hb-input"
             data-role="input"
             rows="1"
-            placeholder="Ask about policies, courses, library, or exams..."
+            placeholder="Ask about this page, fields, or your next step..."
             aria-label="Message HelpBot"
           ></textarea>
           <button type="submit" class="hb-btn" data-role="send-btn">Send</button>
@@ -139,9 +288,10 @@ export class HelpBotAssistantElement extends HTMLElement {
         class="hb-launcher"
         data-action="toggle-open"
         aria-expanded="${this._isOpen ? "true" : "false"}"
-        aria-label="Open HelpBot support assistant"
+        aria-label="Open HelpBot AI assistant"
       >
-        <span>HelpBot</span>
+        <span class="hb-launcher-dot" aria-hidden="true"></span>
+        <span>HelpBot AI</span>
       </button>
     `;
 
@@ -158,6 +308,13 @@ export class HelpBotAssistantElement extends HTMLElement {
     });
     root.querySelector('[data-action="close"]')?.addEventListener("click", () => {
       this._setOpen(false);
+    });
+    root.querySelector('[data-action="toggle-expand"]')?.addEventListener("click", () => {
+      this._isExpanded = !this._isExpanded;
+      const panel = root.querySelector(".hb-panel");
+      const btn = root.querySelector('[data-action="toggle-expand"]');
+      if (panel) panel.classList.toggle("expanded", this._isExpanded);
+      if (btn) btn.textContent = this._isExpanded ? "Compact" : "Expand";
     });
     root.querySelector('[data-action="new-chat"]')?.addEventListener("click", () => {
       this._conversationId = null;
@@ -196,13 +353,24 @@ export class HelpBotAssistantElement extends HTMLElement {
   }
 
   _handleContextChanged() {
-    // Reset active conversation view when the demo user changes so users never see stale history.
-    this._conversationId = null;
-    this._messages = [];
-    this._showHistory = false;
-    this._updateContextBar();
-    this._renderHistoryDrawer();
-    this._renderMessages();
+    const ctx = this._contextProvider ? this._contextProvider() : {};
+    const nextUserId = ctx.user_id || null;
+
+    // Reset conversation ONLY if the logged-in user changed (preserves multi-page workflow continuity!)
+    if (nextUserId !== this._lastUserId) {
+      this._lastUserId = nextUserId;
+      this._conversationId = null;
+      this._messages = [];
+      this._showHistory = false;
+      this._setError("");
+      this._renderHistoryDrawer();
+      this._renderMessages();
+    }
+
+    setTimeout(() => {
+      this._latestSnapshot = analyzeVisiblePage();
+      this._updateContextBar();
+    }, 120);
   }
 
   _setOpen(open) {
@@ -213,6 +381,7 @@ export class HelpBotAssistantElement extends HTMLElement {
     if (launcher) launcher.setAttribute("aria-expanded", open ? "true" : "false");
 
     if (open) {
+      this._latestSnapshot = analyzeVisiblePage();
       this._updateContextBar();
       const input = this.shadowRoot.querySelector('[data-role="input"]');
       if (input) setTimeout(() => input.focus(), 0);
@@ -230,7 +399,7 @@ export class HelpBotAssistantElement extends HTMLElement {
         this._statusText = `Connected (${status.provider})`;
       } else {
         this._connectionState = "degraded";
-        this._statusText = "Connected — AI key not configured";
+        this._statusText = "Connected — Gemini key required";
       }
     } catch {
       this._connectionState = "offline";
@@ -252,15 +421,20 @@ export class HelpBotAssistantElement extends HTMLElement {
 
   _updateContextBar() {
     const pill = this.shadowRoot.querySelector('[data-role="context-pill"]');
-    if (!pill) return;
+    const summary = this.shadowRoot.querySelector('[data-role="context-summary"]');
+    if (!pill || !summary) return;
     const ctx = this._contextProvider ? this._contextProvider() : null;
     if (!ctx) {
       pill.textContent = "No context";
+      summary.textContent = "Page context unavailable";
       return;
     }
-    const label = `${ctx.module_id || "general"} · ${ctx.user_id || "guest"}`;
-    pill.textContent = label;
-    pill.title = `App: ${ctx.application_id} | Screen: ${ctx.screen_id} | Role: ${ctx.role}`;
+    const snap = this._latestSnapshot;
+    const actionCount = snap ? snap.actions.length : 0;
+    const fieldCount = snap ? snap.fields.length : 0;
+    summary.textContent = `${ctx.page_title || ctx.module_id} (${fieldCount} fields, ${actionCount} actions)`;
+    pill.textContent = `${(ctx.role || "guest").toUpperCase()} · ${ctx.route || "/"}`;
+    pill.title = `Module: ${ctx.module_id} | Screen: ${ctx.screen_id} | Role: ${ctx.role}`;
   }
 
   _setError(message) {
@@ -328,10 +502,11 @@ export class HelpBotAssistantElement extends HTMLElement {
     const container = this.shadowRoot.querySelector('[data-role="messages"]');
     if (!container) return;
 
-    if (!this._messages.length) {
+    if (!this._messages.length && !this._isLoading) {
       container.innerHTML = `
         <div class="hb-empty">
-          Ask a question about uploaded HelpBot documentation. Answers are grounded strictly in available documents.
+          <strong>Contextual ERP Assistant</strong>
+          <p>Ask how to use this page, what fields are required, or your next step. Context updates automatically as you navigate.</p>
         </div>`;
       return;
     }
@@ -366,8 +541,9 @@ export class HelpBotAssistantElement extends HTMLElement {
 
     if (this._isLoading) {
       const loading = document.createElement("div");
-      loading.className = "hb-bubble assistant";
-      loading.textContent = "Searching HelpBot documents...";
+      loading.className = "hb-bubble assistant hb-typing";
+      loading.innerHTML = `<span class="hb-dot"></span><span class="hb-dot"></span><span class="hb-dot"></span>`;
+      loading.setAttribute("aria-label", "HelpBot is analyzing page context");
       container.appendChild(loading);
     }
 

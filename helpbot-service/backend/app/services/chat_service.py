@@ -1,4 +1,4 @@
-"""Chat orchestration service combining retrieval, grounded generation, and persistence."""
+"""Chat orchestration service combining retrieval, live page context, history, and persistence."""
 
 from __future__ import annotations
 
@@ -56,9 +56,11 @@ class ChatService:
             route=payload.context.route,
             page_title=payload.context.page_title,
             locale=payload.context.locale,
+            page_snapshot=payload.context.page_snapshot,
         )
 
         conversation: Conversation | None = None
+        prior_history: list[dict[str, str]] = []
         if payload.conversation_id:
             conversation = self._conversations.get_for_actor(
                 conversation_id=payload.conversation_id,
@@ -67,6 +69,10 @@ class ChatService:
             )
             if conversation is None:
                 raise NotFoundError("Conversation not found for the current user.")
+            prior_history = [
+                {"sender": msg.sender, "content": msg.content}
+                for msg in (conversation.messages or [])[-8:]
+            ]
         else:
             title = payload.message.strip()[:80] or "New conversation"
             conversation = self._conversations.create_conversation(
@@ -91,8 +97,9 @@ class ChatService:
             top_k=3,
         )
 
+        has_page_snapshot = scoped_context.page_snapshot is not None
         provider_status = self._ai_provider.get_status()
-        if not evidence:
+        if not evidence and not has_page_snapshot:
             answer_text = NO_EVIDENCE_RESPONSE
             grounded = False
             provider_used = "no-evidence-guard"
@@ -101,6 +108,7 @@ class ChatService:
                 question=payload.message.strip(),
                 evidence=evidence,
                 context=scoped_context,
+                history=prior_history,
             )
             grounded = True
             provider_used = f"{provider_status.provider}:{provider_status.model}"
@@ -115,10 +123,11 @@ class ChatService:
         self._session.commit()
 
         logger.info(
-            "Chat turn persisted conversation_id=%s grounded=%s sources=%d",
+            "Chat turn persisted conversation_id=%s grounded=%s sources=%d has_snapshot=%s",
             conversation.id,
             grounded,
             len(evidence),
+            has_page_snapshot,
         )
 
         return ChatResponse(

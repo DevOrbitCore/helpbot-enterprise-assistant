@@ -1,4 +1,4 @@
-"""Google Gemini AIProvider using the supported `google-genai` Python SDK.
+"""Google Gemini AIProvider with dynamic page-snapshot analysis and role-aware guidance.
 
 The API key and model name are read from Settings (environment variables) only.
 When the key is missing, placeholder-valued, or invalid, the service remains bootable
@@ -17,12 +17,48 @@ from app.schemas.contracts import HostContext, RetrievedEvidence
 logger = logging.getLogger("helpbot.providers.gemini")
 
 SYSTEM_INSTRUCTIONS = (
-    "You are HelpBot, a concise and accurate support assistant. "
-    "Answer the user's question using ONLY the provided documentation excerpts. "
-    "Do not rely on outside knowledge or invent policies, dates, or fees. "
-    "If the provided excerpts do not contain enough information to answer, reply: "
-    "'I could not find this in the available HelpBot documents.'"
+    "You are HelpBot, an enterprise Academic ERP contextual AI assistant.\n"
+    "Strict operating rules:\n"
+    "1. Ground every answer ONLY in the provided live Current Page Snapshot and/or Retrieved HelpBot Documentation.\n"
+    "2. Respect the user's active role strictly (hod, professor, student). NEVER suggest actions, buttons, "
+    "or administrative workflows that are not permitted for the user's role or not visible in the current context.\n"
+    "3. If a user asks to perform an unauthorized operation, clearly state that their role does not have permission.\n"
+    "4. Provide concise, numbered step-by-step guidance referencing ONLY actual visible fields, tables, and buttons.\n"
+    "5. Never invent unavailable buttons, routes, policies, fees, or dates.\n"
+    "6. Never ask for or output passwords, API keys, tokens, card numbers, or private payment credentials.\n"
+    "7. If neither the current page snapshot nor retrieved documentation answers the question, reply: "
+    "'I could not find this in the available HelpBot documents or current page context.'"
 )
+
+
+def _format_page_snapshot(context: HostContext) -> str:
+    snap = context.page_snapshot
+    if snap is None:
+        return "No live page snapshot attached."
+
+    lines = [
+        f"Current Page: {context.page_title or context.screen_id}",
+        f"Module: {context.module_id} | Screen: {context.screen_id} | Route: {context.route}",
+        f"Active User Role: {context.role}",
+    ]
+    if snap.workflow_state:
+        lines.append(f"Current Workflow State: {snap.workflow_state}")
+    if snap.headings:
+        lines.append("Visible Headings: " + " | ".join(snap.headings[:15]))
+    if snap.status_badges:
+        lines.append("Visible Status Indicators: " + ", ".join(snap.status_badges[:12]))
+    if snap.actions:
+        lines.append("Visible Actions/Buttons: " + ", ".join(snap.actions[:20]))
+    if snap.fields:
+        field_desc = [
+            f"{f.label} ({f.field_type}{', required' if f.required else ''}{', disabled' if f.disabled else ''})"
+            for f in snap.fields[:25]
+        ]
+        lines.append("Visible Form Fields: " + "; ".join(field_desc))
+    if snap.tables:
+        for idx, cols in enumerate(snap.tables[:5], start=1):
+            lines.append(f"Table {idx} Columns: " + ", ".join(cols))
+    return "\n".join(lines)
 
 
 class GeminiAIProvider(AIProvider):
@@ -80,26 +116,32 @@ class GeminiAIProvider(AIProvider):
         question: str,
         evidence: list[RetrievedEvidence],
         context: HostContext,
+        history: list[dict[str, str]] | None = None,
     ) -> str:
         status = self.get_status()
         if not status.ready or self._client is None:
             raise ProviderUnavailableError(status.detail)
 
-        evidence_blocks = []
-        for idx, item in enumerate(evidence, start=1):
-            location = item.page_or_section or item.timestamp_range or "Document"
-            evidence_blocks.append(
-                f"[Source {idx}: {item.title} ({item.file_name}, {location})]\n{item.excerpt}"
-            )
+        sections: list[str] = [
+            "=== LIVE CURRENT PAGE CONTEXT ===\n" + _format_page_snapshot(context)
+        ]
 
-        prompt = (
-            f"Host context: application={context.application_id}, "
-            f"module={context.module_id}, screen={context.screen_id}, locale={context.locale}\n\n"
-            f"Retrieved HelpBot documentation:\n"
-            + "\n\n".join(evidence_blocks)
-            + f"\n\nUser question:\n{question}\n\n"
-            "Respond clearly and concisely using only the retrieved documentation above."
-        )
+        if evidence:
+            evidence_blocks = []
+            for idx, item in enumerate(evidence, start=1):
+                location = item.page_or_section or item.timestamp_range or "Document"
+                evidence_blocks.append(
+                    f"[Source {idx}: {item.title} ({item.file_name}, {location})]\n{item.excerpt}"
+                )
+            sections.append("=== RETRIEVED HELPBOT DOCUMENTATION ===\n" + "\n\n".join(evidence_blocks))
+
+        if history:
+            recent = history[-6:]
+            hist_lines = [f"{turn.get('sender', 'user').upper()}: {turn.get('content', '')}" for turn in recent]
+            sections.append("=== RECENT CONVERSATION HISTORY ===\n" + "\n".join(hist_lines))
+
+        sections.append(f"=== USER QUESTION ===\n{question}")
+        prompt = "\n\n".join(sections)
 
         try:
             from google.genai import types  # type: ignore[import-not-found]
@@ -114,7 +156,7 @@ class GeminiAIProvider(AIProvider):
             )
             text = (getattr(response, "text", None) or "").strip()
             if not text:
-                return "I could not find this in the available HelpBot documents."
+                return "I could not find this in the available HelpBot documents or current page context."
             return text
         except Exception as exc:
             logger.error("Gemini generation request failed (%s).", type(exc).__name__)
