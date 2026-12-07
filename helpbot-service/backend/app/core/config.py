@@ -55,6 +55,18 @@ class Settings(BaseModel):
     gemini_api_key: str = Field(default="")
     gemini_model: str = Field(default="gemini-2.5-flash")
 
+    github_owner: str = Field(default="")
+    github_repo: str = Field(default="")
+    github_branch: str = Field(default="release-candidate")
+    github_token: str = Field(default="")
+    codebase_sync_enabled: bool = Field(default=False)
+    codebase_embeddings_enabled: bool = Field(default=False)
+    codebase_embedding_model: str = Field(default="gemini-embedding-001")
+    codebase_index_path: Path = Field(
+        default_factory=lambda: SERVICE_ROOT / "data" / "codebase_index"
+    )
+    codebase_webhook_secret: str = Field(default="")
+
     allow_dev_identity: bool = Field(default=True)
 
     widget_title: str = Field(default="HelpBot Support Assistant")
@@ -123,9 +135,7 @@ def load_settings(dotenv_path: Path | None = None) -> Settings:
     else:
         data_dir = SERVICE_ROOT / "data"
 
-    cors_raw = os.getenv(
-        "HELPBOT_CORS_ORIGINS", "http://127.0.0.1:5173,http://localhost:5173"
-    )
+    cors_raw = os.getenv("HELPBOT_CORS_ORIGINS", "http://127.0.0.1:5173,http://localhost:5173")
 
     settings = Settings(
         env=os.getenv("HELPBOT_ENV", "development").strip(),
@@ -143,6 +153,23 @@ def load_settings(dotenv_path: Path | None = None) -> Settings:
         ai_provider=os.getenv("HELPBOT_AI_PROVIDER", "gemini").strip().lower(),
         gemini_api_key=os.getenv("HELPBOT_GEMINI_API_KEY", "").strip(),
         gemini_model=os.getenv("HELPBOT_GEMINI_MODEL", "gemini-2.5-flash").strip(),
+        github_owner=os.getenv("GITHUB_OWNER", "").strip(),
+        github_repo=os.getenv("GITHUB_REPO", "").strip(),
+        github_branch=os.getenv("GITHUB_BRANCH", "release-candidate").strip(),
+        github_token=os.getenv("GITHUB_TOKEN", "").strip(),
+        codebase_sync_enabled=_bool_env("CODEBASE_SYNC_ENABLED", False),
+        codebase_embeddings_enabled=_bool_env("CODEBASE_EMBEDDINGS_ENABLED", False),
+        codebase_embedding_model=os.getenv(
+            "CODEBASE_EMBEDDING_MODEL", "gemini-embedding-001"
+        ).strip(),
+        codebase_index_path=(
+            Path(os.getenv("CODEBASE_INDEX_PATH", "./data/codebase_index")).resolve()
+            if Path(os.getenv("CODEBASE_INDEX_PATH", "./data/codebase_index")).is_absolute()
+            else (
+                SERVICE_ROOT / os.getenv("CODEBASE_INDEX_PATH", "./data/codebase_index")
+            ).resolve()
+        ),
+        codebase_webhook_secret=os.getenv("CODEBASE_WEBHOOK_SECRET", "").strip(),
         allow_dev_identity=_bool_env("HELPBOT_ALLOW_DEV_IDENTITY", True),
         widget_title=os.getenv("HELPBOT_WIDGET_TITLE", "HelpBot Support Assistant").strip(),
         widget_accent_color=os.getenv("HELPBOT_WIDGET_ACCENT_COLOR", "#d95d24").strip(),

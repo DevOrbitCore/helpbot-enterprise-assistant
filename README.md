@@ -14,6 +14,10 @@ CampusDesk runs as **three independent local services**. All three must be runni
 | **CampusDesk ERP Backend** | `campusdesk-demo/backend/` | `8100` | FastAPI + SQLite (`PRAGMA foreign_keys = ON`), SQL migrations, PBKDF2-SHA256 password hashing, bearer session revocation, RBAC, and all academic workflows. |
 | **HelpBot AI Service** | `helpbot-service/` | `8200` | Independent FastAPI + Shadow DOM Web Component (`<helpbot-assistant>`) with dynamic DOM page analysis, multi-page workflow continuity, and Gemini API Q&A. |
 
+HelpBot also supports optional persistent GitHub codebase indexing, with separate storage and
+incremental synchronization. See [`helpbot-service/README.md`](helpbot-service/README.md#persistent-github-codebase-intelligence)
+for GitHub setup, manual sync, webhook configuration, API endpoints, and troubleshooting.
+
 ---
 
 ## Project Folder Structure

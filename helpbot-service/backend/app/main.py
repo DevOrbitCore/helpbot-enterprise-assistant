@@ -7,7 +7,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.adapters.identity import DevelopmentIdentityAdapter, IdentityAdapter
-from app.api.routes import chat, knowledge, system
+from app.api.routes import chat, codebase, knowledge, system
+from app.codebase_intelligence.incremental_sync import CodebaseService
 from app.core.config import Settings, get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
@@ -80,12 +81,15 @@ def create_app(
         max_requests=resolved_settings.upload_rate_limit_per_min,
         window_seconds=60,
     )
+    app.state.codebase_service = CodebaseService(resolved_settings)
 
     register_exception_handlers(app)
 
     app.include_router(system.router)
     app.include_router(chat.router)
     app.include_router(knowledge.router)
+    app.include_router(codebase.router)
+    app.state.codebase_service.start_if_enabled()
 
     # Strictly serve ONLY public widget assets — never data/, uploads/, logs/, or .env.
     if resolved_settings.widget_dir.is_dir():

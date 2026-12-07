@@ -8,6 +8,7 @@ import logging
 from sqlalchemy.orm import Session
 
 from app.adapters.identity import AuthenticatedActor
+from app.codebase_intelligence.code_retriever import CodebaseRetriever
 from app.core.exceptions import NotFoundError
 from app.models.entities import ChatMessage, Conversation
 from app.providers.base import AIProvider
@@ -26,7 +27,9 @@ from app.services.retrieval_service import KnowledgeRetriever
 
 logger = logging.getLogger("helpbot.services.chat")
 
-NO_EVIDENCE_RESPONSE = "I could not find this in the available HelpBot documents."
+NO_EVIDENCE_RESPONSE = (
+    "I could not find this in the available HelpBot documents or indexed codebase."
+)
 
 
 class ChatService:
@@ -37,12 +40,14 @@ class ChatService:
         session: Session,
         retriever: KnowledgeRetriever,
         ai_provider: AIProvider,
+        codebase_retriever: CodebaseRetriever | None = None,
     ) -> None:
         self._session = session
         self._conversations = ConversationRepository(session)
         self._knowledge = KnowledgeRepository(session)
         self._retriever = retriever
         self._ai_provider = ai_provider
+        self._codebase_retriever = codebase_retriever
 
     def handle_chat(self, *, actor: AuthenticatedActor, payload: ChatRequest) -> ChatResponse:
         # Enforce server-resolved tenant and user identity over client payload context.
@@ -96,6 +101,8 @@ class ChatService:
             context=scoped_context,
             top_k=3,
         )
+        if self._codebase_retriever and CodebaseRetriever.is_code_question(payload.message):
+            evidence.extend(self._codebase_retriever.retrieve(payload.message, top_k=4))
 
         has_page_snapshot = scoped_context.page_snapshot is not None
         provider_status = self._ai_provider.get_status()

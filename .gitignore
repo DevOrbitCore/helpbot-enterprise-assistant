@@ -27,6 +27,7 @@ helpbot-service/data/conversations/*
 helpbot-service/data/logs/*
 !helpbot-service/data/logs/.gitkeep
 helpbot-service/data/embeddings/
+helpbot-service/data/codebase_index/
 *.faiss
 *.npy
 
