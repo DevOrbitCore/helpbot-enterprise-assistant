@@ -2,36 +2,65 @@
  * All selectors are scoped inside the <helpbot-assistant> Shadow Root so widget
  * styles never leak into or inherit from the host application.
  *
- * Palette aligned with Enterprise ERP Classic Blue & Deep Navy tokens.
+ * Palette aligned with CampusDesk Enterprise ERP — Pantone Orange 021 C & Graphite tokens.
+ * WCAG AA verified:
+ * - Dark Graphite (#14171A) on Pantone Orange 021 C (#FE5000): 5.45:1 (AA)
+ * - White (#FFFFFF) on Accessible Deep Orange (#B43E00): 5.79:1 (AA)
+ * - White (#FFFFFF) on Hover (#A93E00) / Active (#873100): 6.22:1 / 8.50:1 (AA/AAA)
+ * - Deep Orange (#B43E00) on Soft Orange (#FFF1E8): 5.23:1 (AA)
  */
 
 :host {
-  --hb-accent: #0f4c81;
-  --hb-accent-hover: #0b3b66;
-  --hb-accent-soft: #ebf2f8;
-  --hb-accent-border: #bdd3e6;
-  --hb-header-bg: #1b263b;
+  /* Pantone Orange 021 C Brand & Accessible Control Tokens */
+  --hb-brand-orange: #fe5000;
+  --hb-brand-orange-hover: #e64800;
+  --hb-brand-orange-ink: #14171a;
+
+  --hb-accent: #b43e00;
+  --hb-accent-hover: #a93e00;
+  --hb-accent-active: #873100;
+  --hb-accent-soft: #fff1e8;
+  --hb-accent-border: #ffc4a3;
+
+  /* Graphite & Warm Neutral Surfaces */
+  --hb-header-bg: #20252b;
+  --hb-header-elevated: #2b3138;
+  --hb-header-border: #333a42;
   --hb-surface: #ffffff;
-  --hb-surface-alt: #f8fafc;
-  --hb-surface-hover: #f1f5f9;
-  --hb-border: #dde3ea;
-  --hb-border-strong: #c2cdd8;
-  --hb-text: #1a2433;
-  --hb-text-muted: #526275;
+  --hb-surface-alt: #fcfaf8;
+  --hb-surface-hover: #f5f2ee;
+  --hb-canvas: #f7f6f4;
+  --hb-border: #e6e1dc;
+  --hb-border-subtle: #efeae5;
+  --hb-border-strong: #d4cdc6;
+  --hb-text: #20252b;
+  --hb-text-secondary: #555e66;
+  --hb-text-muted: #6b737b;
+
+  /* Semantic Status Colors */
   --hb-ok: #1f7a5a;
+  --hb-ok-light: #8fd9b6;
   --hb-warn: #c67d0e;
-  --hb-err: #8e2430;
-  --hb-err-bg: #fbecee;
-  --hb-err-border: #e8bcc2;
+  --hb-warn-light: #f5cc7a;
+  --hb-err: #991b1b;
+  --hb-err-light: #fca5a5;
+  --hb-err-bg: #fef2f2;
+  --hb-err-border: #fecaca;
+
+  /* Radii, Shadows & Motion */
   --hb-radius: 12px;
-  --hb-shadow: 0 14px 36px rgba(26, 36, 51, 0.18), 0 3px 8px rgba(26, 36, 51, 0.08);
+  --hb-radius-md: 8px;
+  --hb-radius-sm: 6px;
+  --hb-shadow: 0 16px 40px rgba(32, 37, 43, 0.2), 0 4px 10px rgba(32, 37, 43, 0.08);
+  --hb-shadow-launcher: 0 10px 26px rgba(32, 37, 43, 0.22), 0 2px 6px rgba(254, 80, 0, 0.25);
+  --hb-shadow-focus: 0 0 0 3px rgba(254, 80, 0, 0.28);
   --hb-ease: cubic-bezier(0.2, 0, 0, 1);
 
   position: fixed;
   right: 22px;
   bottom: 22px;
   z-index: 2147483000;
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   color: var(--hb-text);
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
@@ -41,39 +70,52 @@
   box-sizing: border-box;
 }
 
+/* ==========================================================================
+   Floating Enterprise AI Launcher (Pantone Orange 021 C + Dark Graphite Ink)
+   ========================================================================== */
+
 .hb-launcher {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  gap: 9px;
+  border: 1px solid rgba(20, 23, 26, 0.14);
   border-radius: 999px;
-  background: var(--hb-accent);
-  color: #ffffff;
-  padding: 10px 18px;
+  background: var(--hb-brand-orange);
+  color: var(--hb-brand-orange-ink);
+  padding: 10px 18px 10px 14px;
   font-family: inherit;
   font-size: 13.5px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-weight: 700;
+  letter-spacing: -0.005em;
   cursor: pointer;
-  box-shadow: var(--hb-shadow);
+  box-shadow: var(--hb-shadow-launcher);
   transition:
     transform 150ms var(--hb-ease),
     background-color 150ms var(--hb-ease),
     box-shadow 150ms var(--hb-ease);
 }
 
+.hb-launcher-icon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  color: var(--hb-brand-orange-ink);
+}
+
 .hb-launcher-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #8fd9b6;
-  box-shadow: 0 0 0 2px rgba(143, 217, 182, 0.25);
+  background: var(--hb-ok);
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 0 0 1px rgba(20, 23, 26, 0.15);
   flex-shrink: 0;
 }
 
 .hb-launcher:hover {
-  background: var(--hb-accent-hover);
-  transform: translateY(-1px);
+  background: var(--hb-brand-orange-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(32, 37, 43, 0.25), 0 4px 10px rgba(254, 80, 0, 0.28);
 }
 
 .hb-launcher:active {
@@ -82,16 +124,25 @@
 
 .hb-launcher:focus-visible,
 .hb-btn:focus-visible,
-.hb-icon-btn:focus-visible,
 .hb-input:focus-visible,
 .hb-history-item:focus-visible {
   outline: 2px solid var(--hb-accent);
   outline-offset: 2px;
 }
 
+.hb-icon-btn:focus-visible {
+  outline: 2px solid var(--hb-brand-orange);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Assistant Panel
+   ========================================================================== */
+
 .hb-panel {
-  width: min(410px, calc(100vw - 24px));
-  height: min(600px, calc(100vh - 96px));
+  width: min(416px, calc(100vw - 24px));
+  height: min(610px, calc(100vh - 96px));
+  max-height: calc(100dvh - 88px);
   background: var(--hb-surface);
   border: 1px solid var(--hb-border);
   border-radius: var(--hb-radius);
@@ -99,14 +150,15 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
   animation: hb-panel-in 180ms var(--hb-ease);
   transition: width 180ms var(--hb-ease), height 180ms var(--hb-ease);
 }
 
 .hb-panel.expanded {
-  width: min(620px, calc(100vw - 24px));
+  width: min(640px, calc(100vw - 24px));
   height: min(760px, calc(100vh - 96px));
+  max-height: calc(100dvh - 88px);
 }
 
 .hb-panel[hidden] {
@@ -124,15 +176,42 @@
   }
 }
 
+/* ==========================================================================
+   Graphite Header with Pantone Orange Brand Accent
+   ========================================================================== */
+
 .hb-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   padding: 12px 14px;
   background: var(--hb-header-bg);
-  border-bottom: 2px solid var(--hb-accent);
+  border-bottom: 3px solid var(--hb-brand-orange);
   color: #ffffff;
+}
+
+.hb-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.hb-brand-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--hb-radius-sm);
+  background: var(--hb-brand-orange);
+  color: var(--hb-brand-orange-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
 }
 
 .hb-title-group {
@@ -143,9 +222,10 @@
 
 .hb-title {
   margin: 0;
-  font-size: 14.5px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
   letter-spacing: -0.01em;
+  color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -153,65 +233,78 @@
 
 .hb-status {
   font-size: 11px;
-  opacity: 0.9;
+  color: #d6dbe0;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hb-status-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #8fd9b6;
+  background: var(--hb-ok-light);
   display: inline-block;
   flex-shrink: 0;
 }
 
 .hb-status-dot.warn {
-  background: #f5cc7a;
+  background: var(--hb-warn-light);
 }
 
 .hb-status-dot.err {
-  background: #f09aa4;
+  background: var(--hb-err-light);
 }
 
 .hb-header-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   flex-shrink: 0;
 }
 
 .hb-icon-btn {
-  background: rgba(255, 255, 255, 0.13);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 6px;
+  background: var(--hb-header-elevated);
+  color: #f3f5f7;
+  border: 1px solid var(--hb-header-border);
+  border-radius: var(--hb-radius-sm);
   padding: 5px 8px;
   font-family: inherit;
   font-size: 11px;
   font-weight: 600;
+  line-height: 1.25;
   cursor: pointer;
-  transition: background-color 140ms var(--hb-ease);
+  transition:
+    background-color 140ms var(--hb-ease),
+    border-color 140ms var(--hb-ease),
+    color 140ms var(--hb-ease);
 }
 
 .hb-icon-btn:hover {
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(254, 80, 0, 0.22);
+  border-color: var(--hb-brand-orange);
+  color: #ffffff;
 }
+
+/* ==========================================================================
+   Live Context Bar & History Drawer
+   ========================================================================== */
 
 .hb-context-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 14px;
+  padding: 8px 14px;
   background: var(--hb-surface-alt);
   border-bottom: 1px solid var(--hb-border);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 500;
-  color: var(--hb-text-muted);
+  color: var(--hb-text-secondary);
 }
 
 .hb-context-label {
@@ -239,8 +332,8 @@
 
 .hb-history-drawer {
   border-bottom: 1px solid var(--hb-border);
-  background: var(--hb-surface-alt);
-  max-height: 170px;
+  background: var(--hb-canvas);
+  max-height: 175px;
   overflow-y: auto;
   padding: 8px 12px;
 }
@@ -263,10 +356,11 @@
   text-align: left;
   background: var(--hb-surface);
   border: 1px solid var(--hb-border);
-  border-radius: 6px;
-  padding: 7px 10px;
+  border-radius: var(--hb-radius-sm);
+  padding: 8px 10px;
   font-family: inherit;
   font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
   color: var(--hb-text);
   display: flex;
@@ -279,9 +373,13 @@
 }
 
 .hb-history-item:hover {
-  border-color: var(--hb-accent);
-  background: var(--hb-surface-hover);
+  border-color: var(--hb-accent-border);
+  background: var(--hb-accent-soft);
 }
+
+/* ==========================================================================
+   Conversation Interface & Message Bubbles
+   ========================================================================== */
 
 .hb-messages {
   flex: 1;
@@ -296,10 +394,13 @@
 .hb-empty {
   margin: auto 0;
   text-align: center;
-  color: var(--hb-text-muted);
+  color: var(--hb-text-secondary);
   font-size: 13px;
-  padding: 20px;
+  padding: 22px 18px;
   line-height: 1.55;
+  background: var(--hb-surface-alt);
+  border: 1px dashed var(--hb-border-strong);
+  border-radius: var(--hb-radius-md);
 }
 
 .hb-empty strong {
@@ -307,6 +408,7 @@
   color: var(--hb-text);
   margin-bottom: 6px;
   font-size: 14px;
+  font-weight: 700;
 }
 
 .hb-empty p {
@@ -315,8 +417,8 @@
 
 .hb-bubble {
   max-width: 88%;
-  padding: 9px 12px;
-  border-radius: 9px;
+  padding: 10px 13px;
+  border-radius: 10px;
   font-size: 13px;
   white-space: pre-wrap;
   word-break: break-word;
@@ -349,7 +451,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--hb-text-muted);
+  background: var(--hb-accent);
   animation: hb-bounce 1.2s infinite ease-in-out both;
 }
 
@@ -365,7 +467,7 @@
   0%,
   80%,
   100% {
-    opacity: 0.35;
+    opacity: 0.3;
     transform: translateY(0);
   }
   40% {
@@ -375,28 +477,29 @@
 }
 
 .hb-sources {
-  margin-top: 8px;
+  margin-top: 9px;
   padding-top: 8px;
   border-top: 1px solid var(--hb-border);
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 
 .hb-sources-title {
   font-size: 10.5px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--hb-text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.055em;
 }
 
 .hb-source-card {
   background: var(--hb-surface);
   border: 1px solid var(--hb-border);
-  border-radius: 6px;
-  padding: 6px 8px;
-  font-size: 11px;
+  border-left: 3px solid var(--hb-brand-orange);
+  border-radius: var(--hb-radius-sm);
+  padding: 6px 9px;
+  font-size: 11.5px;
 }
 
 .hb-source-name {
@@ -407,14 +510,20 @@
 .hb-source-meta {
   color: var(--hb-text-muted);
   margin-top: 2px;
+  font-size: 11px;
 }
 
+/* ==========================================================================
+   Error Banner & Message Composer
+   ========================================================================== */
+
 .hb-error-banner {
-  padding: 8px 12px;
+  padding: 9px 13px;
   background: var(--hb-err-bg);
   color: var(--hb-err);
   border-top: 1px solid var(--hb-err-border);
   font-size: 12px;
+  font-weight: 500;
 }
 
 .hb-error-banner[hidden] {
@@ -423,6 +532,7 @@
 
 .hb-composer {
   display: flex;
+  align-items: flex-end;
   gap: 8px;
   padding: 10px 12px;
   border-top: 1px solid var(--hb-border);
@@ -433,42 +543,68 @@
   flex: 1;
   resize: none;
   border: 1px solid var(--hb-border-strong);
-  border-radius: 6px;
-  padding: 8px 10px;
+  border-radius: var(--hb-radius-sm);
+  padding: 8px 11px;
   font-family: inherit;
   font-size: 13px;
   min-height: 38px;
   max-height: 100px;
   background: var(--hb-surface);
   color: var(--hb-text);
-  transition: border-color 140ms var(--hb-ease), box-shadow 140ms var(--hb-ease);
+  transition:
+    border-color 140ms var(--hb-ease),
+    box-shadow 140ms var(--hb-ease);
 }
 
-.hb-input:hover {
+.hb-input::placeholder {
+  color: var(--hb-text-muted);
+  opacity: 1;
+}
+
+.hb-input:hover:not(:disabled) {
   border-color: var(--hb-accent);
 }
 
+.hb-input:focus-visible {
+  outline: none;
+  border-color: var(--hb-accent);
+  box-shadow: var(--hb-shadow-focus);
+}
+
 .hb-btn {
+  height: 38px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--hb-radius-sm);
   background: var(--hb-accent);
   color: #ffffff;
-  padding: 0 14px;
+  padding: 0 15px;
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 140ms var(--hb-ease);
+  flex-shrink: 0;
+  transition:
+    background-color 140ms var(--hb-ease),
+    transform 140ms var(--hb-ease);
 }
 
 .hb-btn:hover:not(:disabled) {
   background: var(--hb-accent-hover);
 }
 
+.hb-btn:active:not(:disabled) {
+  background: var(--hb-accent-active);
+  transform: translateY(1px);
+}
+
 .hb-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* ==========================================================================
+   Reduced Motion & Mobile Responsiveness (320px - 480px)
+   ========================================================================== */
 
 @media (prefers-reduced-motion: reduce) {
   .hb-launcher,
@@ -489,9 +625,39 @@
     bottom: 12px;
   }
 
+  .hb-launcher {
+    padding: 9px 14px 9px 12px;
+    font-size: 13px;
+  }
+
   .hb-panel,
   .hb-panel.expanded {
     width: calc(100vw - 24px);
-    height: min(560px, calc(100vh - 88px));
+    height: min(560px, calc(100vh - 84px));
+    max-height: calc(100dvh - 80px);
+  }
+}
+
+@media (max-width: 380px) {
+  .hb-header {
+    padding: 10px 10px;
+    gap: 6px;
+  }
+
+  .hb-brand-mark {
+    display: none;
+  }
+
+  .hb-icon-btn {
+    padding: 4px 6px;
+    font-size: 10.5px;
+  }
+
+  .hb-context-bar {
+    padding: 7px 10px;
+  }
+
+  .hb-messages {
+    padding: 10px;
   }
 }

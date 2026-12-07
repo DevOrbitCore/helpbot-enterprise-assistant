@@ -1,55 +1,62 @@
 /* ==========================================================================
-   CampusDesk Enterprise ERP — Design System Tokens
+   CampusDesk Enterprise ERP — Pantone Orange Design System Tokens
    ==========================================================================
    Palette:
-   - Primary Brand:   Classic Blue (#0F4C81)
-   - Sidebar Anchor:  Deep Navy (#1B263B)
-   - Secondary Slate: Blue Slate (#4E6782)
-   - Neutral Canvas:  Soft Mist (#F4F6F9)
-   - Semantic Status: Spruce Green, Ochre Amber, Marsala Crimson
+   - Brand Reference: Pantone Orange 021 C (#FE5000) — dark ink (#14171A, 5.45:1)
+   - Primary Control: Accessible Deep Orange (#B43E00) — white ink (#FFFFFF, 5.79:1)
+   - Hover / Active:  #A93E00 (6.22:1) / #873100 (8.50:1)
+   - Soft / Border:   #FFF1E8 / #FFC4A3
+   - Sidebar Anchor:  Graphite (#20252B) & Secondary Graphite (#2B3138)
+   - Neutral Canvas:  Warm Stone (#F7F6F4), Card (#FFFFFF), Subtle (#FCFAF8)
+   - Semantic Status: Accessible Green, Amber, Red, and Restrained Neutral Slate
    ========================================================================== */
 
 :root {
-  /* Brand & Accent Tokens */
-  --erp-primary: #0f4c81;
-  --erp-primary-hover: #0b3b66;
-  --erp-primary-active: #082d4f;
-  --erp-primary-soft: #ebf2f8;
-  --erp-primary-border: #bdd3e6;
+  /* Pantone Orange 021 C Brand Reference & Accessible Interactive Tokens */
+  --erp-brand-orange: #fe5000;
+  --erp-brand-orange-hover: #e64800;
+  --erp-brand-orange-ink: #14171a;
 
-  --erp-secondary: #4e6782;
-  --erp-secondary-soft: #eff3f7;
-  --erp-crimson: #9e2a37;
+  --erp-primary: #b43e00;
+  --erp-primary-hover: #a93e00;
+  --erp-primary-active: #873100;
+  --erp-primary-soft: #fff1e8;
+  --erp-primary-border: #ffc4a3;
 
-  /* Sidebar Surface Tokens */
-  --erp-sidebar-bg: #1b263b;
-  --erp-sidebar-elevated: #24344d;
-  --erp-sidebar-active-bg: rgba(255, 255, 255, 0.11);
-  --erp-sidebar-active-indicator: #68a4d9;
-  --erp-sidebar-border: #2c3e59;
-  --erp-sidebar-text: #cfd8e3;
+  --erp-secondary: #555e66;
+  --erp-secondary-soft: #f2efeb;
+  --erp-crimson: #991b1b;
+
+  /* Graphite Sidebar Surface Tokens */
+  --erp-sidebar-bg: #20252b;
+  --erp-sidebar-elevated: #2b3138;
+  --erp-sidebar-active-bg: rgba(254, 80, 0, 0.14);
+  --erp-sidebar-active-indicator: #fe5000;
+  --erp-sidebar-border: #333a42;
+  --erp-sidebar-text: #e2e6ea;
   --erp-sidebar-text-strong: #ffffff;
-  --erp-sidebar-muted: #8fa3bc;
+  --erp-sidebar-muted: #a3abb4;
 
-  /* Neutral Canvas & Surface Tokens */
-  --erp-canvas: #f4f6f9;
+  /* Warm Neutral Canvas & Surface Tokens */
+  --erp-canvas: #f7f6f4;
   --erp-surface: #ffffff;
-  --erp-surface-subtle: #f8fafc;
-  --erp-surface-hover: #f1f5f9;
-  --erp-code-bg: #172030;
-  --erp-code-text: #dce6f2;
+  --erp-surface-subtle: #fcfaf8;
+  --erp-surface-hover: #f5f2ee;
+  --erp-surface-stripe: #faf8f5;
+  --erp-code-bg: #20252b;
+  --erp-code-text: #f3efe9;
 
   /* Border Tokens */
-  --erp-border: #dde3ea;
-  --erp-border-subtle: #eaeef3;
-  --erp-border-strong: #c2cdd8;
+  --erp-border: #e6e1dc;
+  --erp-border-subtle: #efeae5;
+  --erp-border-strong: #d4cdc6;
 
   /* Typography Color Tokens (WCAG AA/AAA Contrast) */
-  --erp-text-primary: #1a2433;
-  --erp-text-secondary: #4b5b6e;
-  --erp-text-muted: #64748b;
+  --erp-text-primary: #20252b;
+  --erp-text-secondary: #555e66;
+  --erp-text-muted: #6b737b;
 
-  /* Semantic Status Tokens */
+  /* Semantic Status Tokens (Accessible & Independent of Brand Orange) */
   --erp-success-bg: #e8f5f0;
   --erp-success-text: #165b43;
   --erp-success-border: #b5dfce;
@@ -60,14 +67,19 @@
   --erp-warning-border: #edd09a;
   --erp-warning-dot: #c67d0e;
 
-  --erp-danger-bg: #fbecee;
-  --erp-danger-text: #8e2430;
-  --erp-danger-border: #e8bcc2;
-  --erp-danger-dot: #b83342;
+  --erp-danger-bg: #fef2f2;
+  --erp-danger-text: #991b1b;
+  --erp-danger-border: #fecaca;
+  --erp-danger-dot: #b91c1c;
 
-  --erp-info-bg: #ebf2f8;
-  --erp-info-text: #0f4c81;
-  --erp-info-border: #bdd3e6;
+  --erp-info-bg: #f2f4f7;
+  --erp-info-text: #344054;
+  --erp-info-border: #d0d5dd;
+
+  /* Backdrop & Overlay Tokens */
+  --erp-backdrop: rgba(32, 37, 43, 0.56);
+  --erp-backdrop-soft: rgba(32, 37, 43, 0.45);
+  --erp-header-glass: rgba(255, 255, 255, 0.96);
 
   /* Typography Scale */
   --erp-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -81,9 +93,9 @@
   --erp-text-xl: 1.25rem;      /* 20px */
 
   /* Layout & Spacing Scale */
-  --erp-sidebar-width: 260px;
+  --erp-sidebar-width: 264px;
   --erp-header-height: 64px;
-  --erp-content-max-width: 1220px;
+  --erp-content-max-width: 1240px;
 
   --erp-space-1: 4px;
   --erp-space-2: 8px;
@@ -97,15 +109,15 @@
   --erp-radius-sm: 4px;
   --erp-radius-md: 6px;
   --erp-radius-lg: 10px;
-  --erp-radius-xl: 14px;
+  --erp-radius-xl: 12px;
   --erp-radius-pill: 999px;
 
   /* Elevation / Shadows */
-  --erp-shadow-xs: 0 1px 2px rgba(26, 36, 51, 0.04);
-  --erp-shadow-sm: 0 1px 3px rgba(26, 36, 51, 0.07), 0 1px 2px rgba(26, 36, 51, 0.04);
-  --erp-shadow-md: 0 8px 24px rgba(26, 36, 51, 0.1), 0 2px 6px rgba(26, 36, 51, 0.05);
-  --erp-shadow-lg: 0 20px 48px rgba(26, 36, 51, 0.2), 0 4px 12px rgba(26, 36, 51, 0.08);
-  --erp-shadow-focus: 0 0 0 3px rgba(15, 76, 129, 0.18);
+  --erp-shadow-xs: 0 1px 2px rgba(32, 37, 43, 0.05);
+  --erp-shadow-sm: 0 2px 6px rgba(32, 37, 43, 0.07), 0 1px 2px rgba(32, 37, 43, 0.04);
+  --erp-shadow-md: 0 10px 26px rgba(32, 37, 43, 0.11), 0 2px 6px rgba(32, 37, 43, 0.05);
+  --erp-shadow-lg: 0 20px 48px rgba(32, 37, 43, 0.22), 0 4px 12px rgba(32, 37, 43, 0.09);
+  --erp-shadow-focus: 0 0 0 3px rgba(254, 80, 0, 0.24);
 
   /* Motion & Transitions */
   --erp-ease: cubic-bezier(0.2, 0, 0, 1);

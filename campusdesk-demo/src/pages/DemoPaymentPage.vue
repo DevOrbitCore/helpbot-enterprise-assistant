@@ -47,7 +47,7 @@
         </div>
       </div>
 
-      <dl class="erp-kv-list" style="margin-bottom: 20px">
+      <dl class="erp-kv-list erp-mb-4">
         <div class="erp-kv-row"><dt>Total Assigned</dt><dd>${{ Number(fee.amount).toFixed(2) }}</dd></div>
         <div class="erp-kv-row"><dt>Already Paid</dt><dd>${{ Number(fee.paid_amount).toFixed(2) }}</dd></div>
         <div class="erp-kv-row"><dt>Remaining Balance</dt><dd><strong>${{ Number(fee.balance_due).toFixed(2) }}</strong></dd></div>
