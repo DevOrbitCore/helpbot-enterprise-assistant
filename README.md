@@ -227,6 +227,22 @@ pytest
 
 ---
 
+## Release-candidate build workflow
+
+`.github/workflows/release-candidate-build.yml` runs only when a pull request targeting `release-candidate` is closed as merged. It checks out the latest `release-candidate` branch state, builds and tests the CampusDesk frontend, checks the CampusDesk backend Python sources, and runs the HelpBot backend test suite. Python backends have no separate production build command in this repository.
+
+The workflow uses Node.js 22 and Python 3.11, and runs these commands from the indicated directories:
+
+| Directory | Commands |
+| --- | --- |
+| `campusdesk-demo/` | `npm ci --legacy-peer-deps`, `npm run build`, `npm test` |
+| `campusdesk-demo/backend/` | `python -m compileall -q app scripts` |
+| `helpbot-service/` | `python -m venv "$RUNNER_TEMP/helpbot-venv"`, `"$RUNNER_TEMP/helpbot-venv/bin/python" -m pip install -r requirements.txt`, `"$RUNNER_TEMP/helpbot-venv/bin/python" -m pytest -v` |
+
+No API keys or other repository secrets are required. The npm legacy peer-resolution flag is needed because the committed lockfile pairs Vite 8 with a Vue plugin that declares peer support only through Vite 6; the locked combination builds successfully with this flag. The documented ERP end-to-end script is not run by this workflow because its final HelpBot check currently fails to import `app.providers` after loading the ERP's separate top-level `app` package. To inspect a run or diagnose a failure, open the repository's **Actions** tab, select **Release Candidate Build**, and open the failed run; each dependency installation, build, and test suite has its own named step and reports its command output. A failed install, frontend build, source compilation, or test suite fails the workflow. Verify the step's working directory and dependency file if an install fails, or use the failing command's first error and traceback to diagnose a build or test failure.
+
+---
+
 ## Troubleshooting & Common Issues
 
 ### 1. `The system cannot find the file specified` when copying `.env.example`
