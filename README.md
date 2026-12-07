@@ -288,3 +288,5 @@ No API keys or other repository secrets are required. The npm legacy peer-resolu
 ### 7. Vue Compiler Error (`Invalid end tag` or template syntax error)
 - **Cause:** A mismatched HTML tag in a `.vue` file (e.g., closing a `<button>` with `</span>`).
 - **Fix:** Check the exact file and line number printed in the Vite overlay, ensure every opening tag matches its closing tag, and save the file to trigger hot-reload.
+
+check build
