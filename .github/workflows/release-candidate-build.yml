@@ -1,0 +1,60 @@
+name: Release Candidate Build
+
+on:
+  pull_request:
+    types:
+      - closed
+    branches:
+      - release-candidate
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build After PR Merge
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Release Candidate
+        uses: actions/checkout@v4
+        with:
+          ref: release-candidate
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install frontend dependencies
+        working-directory: campusdesk-demo
+        run: npm ci --legacy-peer-deps
+
+      - name: Build CampusDesk frontend
+        working-directory: campusdesk-demo
+        run: npm run build
+
+      - name: Test CampusDesk frontend
+        working-directory: campusdesk-demo
+        run: npm test
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate CampusDesk backend Python sources
+        working-directory: campusdesk-demo/backend
+        run: python -m compileall -q app scripts
+
+      - name: Install HelpBot dependencies
+        working-directory: helpbot-service
+        run: |
+          python -m venv "$RUNNER_TEMP/helpbot-venv"
+          "$RUNNER_TEMP/helpbot-venv/bin/python" -m pip install -r requirements.txt
+
+      - name: Test HelpBot backend
+        working-directory: helpbot-service
+        run: >-
+          "$RUNNER_TEMP/helpbot-venv/bin/python" -m pytest -v
