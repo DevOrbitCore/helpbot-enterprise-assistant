@@ -317,6 +317,7 @@ import { PORTAL_ROUTES } from "./router/index.js";
 import { authStore } from "./services/authStore.js";
 import {
   buildSafeHostContext,
+  destroyHelpBotWidget,
   initHelpBotWidget,
   notifyHelpBotContextChanged,
 } from "./integrations/helpbot-loader.js";
@@ -328,6 +329,7 @@ const showNotifications = ref(false);
 const showProfileMenu = ref(false);
 const mobileNavOpen = ref(false);
 const headerControlsRef = ref(null);
+const helpbotInitialized = ref(false);
 
 const tenantId = import.meta.env.VITE_TENANT_ID || "campusdesk-erp";
 const applicationId = import.meta.env.VITE_APPLICATION_ID || "campusdesk";
@@ -335,10 +337,11 @@ const helpbotApiUrl = import.meta.env.VITE_HELPBOT_API_URL || "http://127.0.0.1:
 
 const helpbotState = reactive({
   connected: false,
-  reason: "Checking HelpBot service availability...",
+  reason: "HelpBot is disabled until sign-in.",
 });
 
 const isPublicRoute = computed(() => Boolean(route.meta?.public));
+const canUseHelpBot = computed(() => authStore.isAuthenticated && !isPublicRoute.value);
 
 const roleLabel = computed(() => {
   const r = authStore.user?.role;
@@ -379,6 +382,45 @@ const currentContext = computed(() =>
   })
 );
 
+function teardownHelpBot(reason = "HelpBot is disabled until sign-in.") {
+  destroyHelpBotWidget();
+  helpbotInitialized.value = false;
+  helpbotState.connected = false;
+  helpbotState.reason = reason;
+}
+
+async function syncHelpBotLifecycle() {
+  if (!canUseHelpBot.value) {
+    teardownHelpBot();
+    return;
+  }
+
+  if (helpbotInitialized.value) {
+    notifyHelpBotContextChanged();
+    return;
+  }
+
+  helpbotState.reason = "Checking HelpBot service availability...";
+  const result = await initHelpBotWidget({
+    apiBaseUrl: helpbotApiUrl,
+    getContext: () => currentContext.value,
+    isAuthenticated: true,
+  });
+
+  // Guard in case the user logged out while /api/widget-config was in flight.
+  if (!canUseHelpBot.value) {
+    teardownHelpBot();
+    return;
+  }
+
+  helpbotInitialized.value = result.connected;
+  helpbotState.connected = result.connected;
+  helpbotState.reason = result.reason;
+  if (result.connected) {
+    notifyHelpBotContextChanged();
+  }
+}
+
 function toggleNotifications() {
   showNotifications.value = !showNotifications.value;
   showProfileMenu.value = false;
@@ -401,6 +443,7 @@ async function handleLogout() {
   showProfileMenu.value = false;
   showNotifications.value = false;
   mobileNavOpen.value = false;
+  teardownHelpBot("Signed out — HelpBot disabled.");
   await authStore.logout();
   router.push("/login");
 }
@@ -422,29 +465,33 @@ function handleGlobalKeydown(event) {
 }
 
 watch(
+  canUseHelpBot,
+  () => {
+    syncHelpBotLifecycle();
+  },
+  { immediate: true }
+);
+
+watch(
   () => [route.fullPath, authStore.user?.id, authStore.user?.role],
   () => {
     showNotifications.value = false;
     showProfileMenu.value = false;
     mobileNavOpen.value = false;
-    notifyHelpBotContextChanged();
+    if (canUseHelpBot.value && helpbotInitialized.value) {
+      notifyHelpBotContextChanged();
+    }
   }
 );
 
-onMounted(async () => {
+onMounted(() => {
   document.addEventListener("click", handleOutsideClick);
   document.addEventListener("keydown", handleGlobalKeydown);
-
-  const result = await initHelpBotWidget({
-    apiBaseUrl: helpbotApiUrl,
-    getContext: () => currentContext.value,
-  });
-  helpbotState.connected = result.connected;
-  helpbotState.reason = result.reason;
 });
 
 onBeforeUnmount(() => {
   document.removeEventListener("click", handleOutsideClick);
   document.removeEventListener("keydown", handleGlobalKeydown);
+  teardownHelpBot();
 });
 </script>
