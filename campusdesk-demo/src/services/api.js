@@ -3,6 +3,8 @@
  * Automatically attaches Bearer token from localStorage and normalizes errors.
  */
 
+import { authStore } from "./authStore.js";
+
 const API_BASE = (import.meta.env.VITE_ERP_API_URL || "http://127.0.0.1:8100").replace(/\/+$/, "");
 const TOKEN_KEY = "campusdesk_erp_token";
 
@@ -25,6 +27,20 @@ export function getApiBaseUrl() {
 export function buildLibraryPdfUrl(bookId, download = false) {
   const token = encodeURIComponent(getStoredToken());
   return `${API_BASE}/api/library/${bookId}/file?download=${download ? "true" : "false"}&token=${token}`;
+}
+
+function handleSessionExpired() {
+  setStoredToken("");
+  authStore.user = null;
+  authStore.notifications = [];
+  authStore.initialized = true;
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("campusdesk:session-expired"));
+    if (window.location.pathname !== "/login") {
+      window.location.assign("/login");
+    }
+  }
 }
 
 export async function apiRequest(path, options = {}) {
@@ -54,6 +70,9 @@ export async function apiRequest(path, options = {}) {
     : await response.text();
 
   if (!response.ok) {
+    if (response.status === 401 && path !== "/api/auth/login") {
+      handleSessionExpired();
+    }
     const message =
       (data && typeof data === "object" && (data.detail || data.message)) ||
       `Request failed with status ${response.status}`;

@@ -1,11 +1,6 @@
 /**
+ * helpbot-loader.js
  * CampusDesk -> HelpBot Host Integration Loader & Adapter Contract.
- *
- * Responsibilities:
- * 1. Register `window.HelpBotHostAdapter.getContext()` with ONLY approved metadata.
- * 2. Fetch `GET /api/widget-config` from the standalone HelpBot service.
- * 3. Dynamically load the Shadow DOM Web Component script and mount `<helpbot-assistant>`.
- * 4. Degrade gracefully if HelpBot is offline so the host portal remains 100% usable.
  */
 
 const APPROVED_CONTEXT_KEYS = [
@@ -20,10 +15,6 @@ const APPROVED_CONTEXT_KEYS = [
   "locale",
 ];
 
-/**
- * Strip any unexpected or sensitive fields before exposing context to HelpBot.
- * @param {Record<string, unknown>} rawContext
- */
 export function buildSafeHostContext(rawContext = {}) {
   const safe = {};
   for (const key of APPROVED_CONTEXT_KEYS) {
@@ -33,10 +24,6 @@ export function buildSafeHostContext(rawContext = {}) {
   return safe;
 }
 
-/**
- * Register or update `window.HelpBotHostAdapter` and notify the mounted widget.
- * @param {() => Record<string, string>} contextGetter
- */
 export function registerHostAdapter(contextGetter) {
   if (typeof window === "undefined") return;
   window.HelpBotHostAdapter = {
@@ -46,27 +33,48 @@ export function registerHostAdapter(contextGetter) {
   };
 }
 
+export function clearHostAdapter() {
+  if (typeof window === "undefined") return;
+  delete window.HelpBotHostAdapter;
+}
+
 export function notifyHelpBotContextChanged() {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent("helpbot:context-changed"));
 }
 
 /**
- * Initialize HelpBot widget from a remote HelpBot service URL.
+ * Unmount <helpbot-assistant> and clear window.HelpBotHostAdapter on logout or session expiry.
+ */
+export function destroyHelpBotWidget(doc = typeof document !== "undefined" ? document : null) {
+  if (doc) {
+    const element = doc.querySelector("helpbot-assistant");
+    if (element && typeof element.remove === "function") {
+      element.remove();
+    }
+  }
+  clearHostAdapter();
+}
+
+/**
+ * Initialize HelpBot widget ONLY when the user is authenticated.
  * Returns `{ connected: boolean, reason: string }` and never throws into host rendering.
- *
- * @param {object} options
- * @param {string} options.apiBaseUrl
- * @param {() => Record<string, string>} options.getContext
- * @param {typeof fetch} [options.fetchImpl]
- * @param {Document} [options.doc]
  */
 export async function initHelpBotWidget({
   apiBaseUrl,
   getContext,
+  isAuthenticated = true,
   fetchImpl = globalThis.fetch,
   doc = typeof document !== "undefined" ? document : null,
 }) {
+  if (!isAuthenticated) {
+    destroyHelpBotWidget(doc);
+    return {
+      connected: false,
+      reason: "HelpBot is disabled until user authentication succeeds.",
+    };
+  }
+
   registerHostAdapter(getContext);
 
   const normalizedBase = String(apiBaseUrl || "").replace(/\/+$/, "");
