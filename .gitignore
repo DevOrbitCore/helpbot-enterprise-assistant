@@ -9,6 +9,11 @@ __pycache__/
 *.egg-info/
 .venv/
 venv/
+
+.venvCD/
+venvCD/
+.venvBOT/
+venvbot/
 .pytest_cache/
 .ruff_cache/
 
