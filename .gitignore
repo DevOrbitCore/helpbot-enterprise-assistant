@@ -9,6 +9,11 @@ __pycache__/
 *.egg-info/
 .venv/
 venv/
+
+.venvCD/
+venvCD/
+.venvBOT/
+venvbot/
 .pytest_cache/
 .ruff_cache/
 
@@ -34,5 +39,7 @@ helpbot-service/data/codebase_index/
 # OS / IDE
 .DS_Store
 Thumbs.db
-.vscode/
+!.vscode/
+.vscode/*
+!.vscode/mcp.json
 .idea/
