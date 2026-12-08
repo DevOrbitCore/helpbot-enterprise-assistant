@@ -1,0 +1,77 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+globalThis.HTMLElement = class {
+  attachShadow() {
+    this.shadowRoot = {};
+  }
+};
+globalThis.customElements = {
+  get: () => false,
+  define: () => {},
+};
+
+const { HelpBotAssistantElement } = await import("../widget/src/helpbot-widget.js");
+
+function createWidget() {
+  const widget = new HelpBotAssistantElement();
+  const attributes = new Map();
+  const classes = new Set();
+  const panel = { hidden: true };
+  const launcher = {
+    classList: {
+      toggle(name, enabled) {
+        if (enabled) classes.add(name);
+        else classes.delete(name);
+      },
+      contains: (name) => classes.has(name),
+    },
+    setAttribute: (name, value) => attributes.set(name, value),
+    getAttribute: (name) => attributes.get(name) ?? null,
+    removeAttribute: (name) => attributes.delete(name),
+    hasAttribute: (name) => attributes.has(name),
+    focus() {},
+  };
+  const input = { focus() {} };
+  widget.shadowRoot.querySelector = (selector) => {
+    if (selector === ".hb-panel") return panel;
+    if (selector === '[data-action="toggle-open"]') return launcher;
+    if (selector === '[data-role="input"]') return input;
+    return null;
+  };
+  return { widget, panel, launcher };
+}
+
+test("launcher follows open and closed widget state", () => {
+  const { widget, panel, launcher } = createWidget();
+
+  assert.equal(widget._isOpen, false);
+  widget._setOpen(true);
+  assert.equal(panel.hidden, false);
+  assert.equal(launcher.classList.contains("is-hidden"), true);
+  assert.equal(launcher.getAttribute("aria-hidden"), "true");
+  assert.equal(launcher.hasAttribute("inert"), true);
+
+  widget._setOpen(false);
+  assert.equal(panel.hidden, true);
+  assert.equal(launcher.classList.contains("is-hidden"), false);
+  assert.equal(launcher.getAttribute("aria-hidden"), "false");
+  assert.equal(launcher.hasAttribute("inert"), false);
+});
+
+test("repeated state changes keep one launcher synchronized", () => {
+  const { widget, panel, launcher } = createWidget();
+  widget._isExpanded = true;
+
+  widget._setOpen(true);
+  widget._setOpen(true);
+  assert.equal(panel.hidden, false);
+  assert.equal(launcher.classList.contains("is-hidden"), true);
+
+  widget._setOpen(false);
+  widget._setOpen(true);
+  widget._setOpen(false);
+  assert.equal(widget._isExpanded, true);
+  assert.equal(panel.hidden, true);
+  assert.equal(launcher.classList.contains("is-hidden"), false);
+});
