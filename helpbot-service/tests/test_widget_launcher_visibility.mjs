@@ -42,6 +42,23 @@ function createWidget() {
   return { widget, panel, launcher };
 }
 
+test("launcher renders initially visible without duplicate class attributes", () => {
+  const widget = new HelpBotAssistantElement();
+  widget.shadowRoot.querySelector = () => null;
+  widget._renderShell();
+
+  const launcher = widget.shadowRoot.innerHTML.match(
+    /<button\b(?=[^>]*class="hb-launcher)[^>]*>/
+  )?.[0];
+
+  assert.ok(launcher);
+  assert.equal((launcher.match(/\bclass=/g) || []).length, 1);
+  assert.match(launcher, /class="hb-launcher "/);
+  assert.match(launcher, /aria-expanded="false"/);
+  assert.match(launcher, /aria-hidden="false"/);
+  assert.doesNotMatch(launcher, /\sinert(?:\s|>)/);
+});
+
 test("launcher follows open and closed widget state", () => {
   const { widget, panel, launcher } = createWidget();
 
@@ -49,12 +66,14 @@ test("launcher follows open and closed widget state", () => {
   widget._setOpen(true);
   assert.equal(panel.hidden, false);
   assert.equal(launcher.classList.contains("is-hidden"), true);
+  assert.equal(launcher.getAttribute("aria-expanded"), "true");
   assert.equal(launcher.getAttribute("aria-hidden"), "true");
   assert.equal(launcher.hasAttribute("inert"), true);
 
   widget._setOpen(false);
   assert.equal(panel.hidden, true);
   assert.equal(launcher.classList.contains("is-hidden"), false);
+  assert.equal(launcher.getAttribute("aria-expanded"), "false");
   assert.equal(launcher.getAttribute("aria-hidden"), "false");
   assert.equal(launcher.hasAttribute("inert"), false);
 });
@@ -67,11 +86,29 @@ test("repeated state changes keep one launcher synchronized", () => {
   widget._setOpen(true);
   assert.equal(panel.hidden, false);
   assert.equal(launcher.classList.contains("is-hidden"), true);
+  assert.equal(launcher.getAttribute("aria-expanded"), "true");
+  assert.equal(launcher.getAttribute("aria-hidden"), "true");
+  assert.equal(launcher.hasAttribute("inert"), true);
 
   widget._setOpen(false);
+  assert.equal(panel.hidden, true);
+  assert.equal(launcher.classList.contains("is-hidden"), false);
+  assert.equal(launcher.getAttribute("aria-expanded"), "false");
+  assert.equal(launcher.getAttribute("aria-hidden"), "false");
+  assert.equal(launcher.hasAttribute("inert"), false);
+
   widget._setOpen(true);
+  assert.equal(panel.hidden, false);
+  assert.equal(launcher.classList.contains("is-hidden"), true);
+  assert.equal(launcher.getAttribute("aria-expanded"), "true");
+  assert.equal(launcher.getAttribute("aria-hidden"), "true");
+  assert.equal(launcher.hasAttribute("inert"), true);
+
   widget._setOpen(false);
   assert.equal(widget._isExpanded, true);
   assert.equal(panel.hidden, true);
   assert.equal(launcher.classList.contains("is-hidden"), false);
+  assert.equal(launcher.getAttribute("aria-expanded"), "false");
+  assert.equal(launcher.getAttribute("aria-hidden"), "false");
+  assert.equal(launcher.hasAttribute("inert"), false);
 });
