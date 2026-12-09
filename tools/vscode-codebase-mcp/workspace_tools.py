@@ -1,4 +1,4 @@
-"""Local, bounded code search and approval-gated file operations for VS Code."""
+"""Local, bounded code search and approval-gated file operations for VS Code and remote MCP."""
 
 from __future__ import annotations
 
@@ -9,11 +9,28 @@ import os
 import re
 import sys
 import uuid
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, Literal
 
 
+def _load_module_from_path(module_name: str, file_path: Path) -> Any:
+    spec = importlib.util.spec_from_file_location(module_name, file_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Could not load module {module_name} from {file_path}.")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+_fallback_parser = _load_module_from_path(
+    "personal_codebase_mcp_parser_fallback",
+    Path(__file__).resolve().parent / "code_parser_fallback.py",
+)
+
+
 def _load_code_parser() -> Any:
+    """Reuse the monorepo's shared code parser when available, else use built-in fallback."""
     repository_root = Path(__file__).resolve().parents[2]
     parser_path = (
         repository_root
@@ -23,22 +40,16 @@ def _load_code_parser() -> Any:
         / "codebase_intelligence"
         / "code_parser.py"
     )
-    spec = importlib.util.spec_from_file_location(
-        "helpbot_vscode_code_parser", parser_path
-    )
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"Could not load the shared code parser at {parser_path}.")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
+    if parser_path.is_file():
+        return _load_module_from_path("helpbot_vscode_code_parser", parser_path)
+    return _fallback_parser
 
 
 _parser = _load_code_parser()
 SUPPORTED_EXTENSIONS = _parser.SUPPORTED_EXTENSIONS
 chunk_source = _parser.chunk_source
-eligible_file = _parser.eligible_file
-sanitize_source = _parser.sanitize_source
+_parser_eligible_file = _parser.eligible_file
+_parser_sanitize_source = _parser.sanitize_source
 source_tokens = _parser.source_tokens
 
 MAX_FILE_BYTES = 1_000_000
@@ -48,7 +59,42 @@ MAX_SEARCH_RESULTS = 8
 MAX_RESULT_CHARS = 1_800
 MAX_TOTAL_RESULT_CHARS = 8_000
 MAX_CHANGE_BYTES = 1_000_000
-EXCLUDED_DIRECTORIES = _parser.EXCLUDED_PARTS | {".idea", ".vscode", ".pytest_cache"}
+EXCLUDED_DIRECTORIES = (
+    set(_parser.EXCLUDED_PARTS)
+    | set(_fallback_parser.EXCLUDED_PARTS)
+    | {".idea", ".vscode", ".pytest_cache"}
+)
+
+
+def eligible_file(
+    relative_path: str, size_bytes: int | None, max_bytes: int
+) -> bool:
+    """Combine monorepo parser eligibility with strict defense-in-depth exclusions."""
+    if not _parser_eligible_file(relative_path, size_bytes, max_bytes):
+        return False
+    # Defense-in-depth: always exclude .env, keys, DBs, and secret files even if external parser is permissive.
+    posix_path = PurePosixPath(relative_path.replace("\\", "/"))
+    filename = posix_path.name.lower()
+    if filename == ".env" or filename.startswith(".env.") or filename.endswith(".env"):
+        return False
+    if any(
+        part.lower() in EXCLUDED_DIRECTORIES for part in posix_path.parts[:-1]
+    ):
+        return False
+    if not _fallback_parser.eligible_file(relative_path, size_bytes, max_bytes):
+        if filename in _fallback_parser._EXCLUDED_EXACT_FILENAMES:
+            return False
+        if any(filename.endswith(s) for s in _fallback_parser._EXCLUDED_SUFFIXES):
+            return False
+    return True
+
+
+def sanitize_source(text: str) -> str:
+    """Apply both shared parser sanitization and built-in secret redaction."""
+    sanitized = _parser_sanitize_source(text)
+    if _parser is not _fallback_parser:
+        sanitized = _fallback_parser.sanitize_source(sanitized)
+    return sanitized
 
 
 class WorkspaceTools:
@@ -58,7 +104,8 @@ class WorkspaceTools:
             raise ValueError("Workspace root must be a directory.")
         self._proposals: dict[str, dict[str, Any]] = {}
 
-    def search_code(self, query: str, limit: int = 5) -> str:
+    def search_snippets(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
+        """Run bounded local lexical search and return structured sanitized snippets."""
         terms = source_tokens(query)
         if not terms:
             raise ValueError("Search query must contain at least one word.")
@@ -79,7 +126,7 @@ class WorkspaceTools:
                 ranked.append((score, path, chunk))
 
         ranked.sort(key=lambda result: (-result[0], result[1], result[2].start_line))
-        outputs: list[str] = []
+        results: list[dict[str, Any]] = []
         total_chars = 0
         for score, path, chunk in ranked[:limit]:
             snippet = sanitize_source(chunk.text).strip()
@@ -87,23 +134,36 @@ class WorkspaceTools:
             if not snippet:
                 continue
             symbol = chunk.function_name or chunk.class_name or "code"
-            block = (
-                f"{path}:{chunk.start_line}-{chunk.end_line} ({symbol}; score {score:.2f})\n"
-                f"{snippet}"
-            )
-            if total_chars + len(block) > MAX_TOTAL_RESULT_CHARS:
+            header = f"{path}:{chunk.start_line}-{chunk.end_line} ({symbol}; score {score:.2f})"
+            block_len = len(header) + 1 + len(snippet)
+            if total_chars + block_len > MAX_TOTAL_RESULT_CHARS:
                 break
-            outputs.append(block)
-            total_chars += len(block)
-        return (
-            "\n\n---\n\n".join(outputs)
-            if outputs
-            else "No matching source snippets found."
+            results.append(
+                {
+                    "path": path,
+                    "start_line": chunk.start_line,
+                    "end_line": chunk.end_line,
+                    "symbol": symbol,
+                    "score": score,
+                    "snippet": snippet,
+                    "header": header,
+                }
+            )
+            total_chars += block_len
+        return results
+
+    def search_code(self, query: str, limit: int = 5) -> str:
+        snippets = self.search_snippets(query, limit)
+        if not snippets:
+            return "No matching source snippets found."
+        return "\n\n---\n\n".join(
+            f"{item['header']}\n{item['snippet']}" for item in snippets
         )
 
-    def read_code(
+    def read_bounded_excerpt(
         self, path: str, start_line: int = 1, end_line: int | None = None
-    ) -> str:
+    ) -> dict[str, Any]:
+        """Read a bounded, sanitized excerpt with file SHA-256 metadata."""
         file_path = self._resolve_supported_file(path)
         if start_line < 1:
             raise ValueError("start_line must be at least 1.")
@@ -124,7 +184,23 @@ class WorkspaceTools:
                 f"Read a smaller range; excerpts are limited to {MAX_READ_CHARS} characters."
             )
         digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
-        return f"{file_path.relative_to(self.root).as_posix()}:{start_line}-{selected_end} sha256:{digest}\n{excerpt}"
+        relative_path = file_path.relative_to(self.root).as_posix()
+        return {
+            "path": relative_path,
+            "start_line": start_line,
+            "end_line": selected_end,
+            "sha256": digest,
+            "excerpt": excerpt,
+        }
+
+    def read_code(
+        self, path: str, start_line: int = 1, end_line: int | None = None
+    ) -> str:
+        data = self.read_bounded_excerpt(path, start_line, end_line)
+        return (
+            f"{data['path']}:{data['start_line']}-{data['end_line']} "
+            f"sha256:{data['sha256']}\n{data['excerpt']}"
+        )
 
     def propose_file_change(
         self,
@@ -284,6 +360,8 @@ class WorkspaceTools:
             )
             for filename in sorted(filenames):
                 file_path = Path(directory) / filename
+                if file_path.is_symlink():
+                    continue
                 relative_path = file_path.relative_to(self.root).as_posix()
                 try:
                     if not eligible_file(
