@@ -1,0 +1,13 @@
+{
+  "servers": {
+    "personal-codebase": {
+      "type": "stdio",
+      "command": "python",
+      "args": [
+        "${workspaceFolder}/tools/vscode-codebase-mcp/server.py",
+        "--workspace",
+        "${workspaceFolder}"
+      ]
+    }
+  }
+}
