@@ -1,4 +1,7 @@
+
 name: Release Candidate Build
+
+run-name: "Release Candidate | PR #${{ github.event.pull_request.number }}"
 
 on:
   pull_request:
@@ -9,10 +12,77 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
+# --------------------------------------------------
+# 01. CAMPUSDESK BACKEND
+# --------------------------------------------------
 jobs:
-  build:
-    name: Build After PR Merge
+  backend-campusdesk:
+    name: "01 | CampusDesk Backend"
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Release Candidate
+        uses: actions/checkout@v4
+        with:
+          ref: release-candidate
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate Python Sources
+        working-directory: campusdesk-demo/backend
+        run: |
+          python -m compileall -q app scripts
+
+      - name: Backend Validation Complete
+        run: echo "CampusDesk backend validation successful."
+
+  # --------------------------------------------------
+  # 02. HELPBOT BACKEND
+  # --------------------------------------------------
+  backend-helpbot:
+    name: "02 | HelpBot Backend"
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Release Candidate
+        uses: actions/checkout@v4
+        with:
+          ref: release-candidate
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: helpbot-service/requirements.txt
+
+      - name: Create Python Environment
+        working-directory: helpbot-service
+        run: |
+          python -m venv "$RUNNER_TEMP/helpbot-venv"
+          "$RUNNER_TEMP/helpbot-venv/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/helpbot-venv/bin/python" -m pip install -r requirements.txt
+
+      - name: Run Backend Tests
+        working-directory: helpbot-service
+        run: |
+          "$RUNNER_TEMP/helpbot-venv/bin/python" -m pytest -v
+
+      - name: Backend Tests Complete
+        run: echo "HelpBot backend tests successful."
+
+  # --------------------------------------------------
+  # 03. CAMPUSDESK FRONTEND
+  # --------------------------------------------------
+  frontend-campusdesk:
+    name: "03 | CampusDesk Frontend"
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
 
@@ -26,35 +96,83 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: campusdesk-demo/package-lock.json
 
-      - name: Install frontend dependencies
+      - name: Install Frontend Dependencies
         working-directory: campusdesk-demo
         run: npm ci --legacy-peer-deps
 
-      - name: Build CampusDesk frontend
+      - name: Build Frontend
         working-directory: campusdesk-demo
         run: npm run build
 
-      - name: Test CampusDesk frontend
+      - name: Run Frontend Tests
         working-directory: campusdesk-demo
         run: npm test
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
+      - name: Frontend Build Complete
+        run: echo "CampusDesk frontend build and tests successful."
 
-      - name: Validate CampusDesk backend Python sources
-        working-directory: campusdesk-demo/backend
-        run: python -m compileall -q app scripts
+  # --------------------------------------------------
+  # 04. RELEASE CANDIDATE SUMMARY
+  # --------------------------------------------------
+  release-summary:
+    name: "04 | Release Candidate Summary"
+    if: always() && github.event.pull_request.merged == true
+    needs:
+      - backend-campusdesk
+      - backend-helpbot
+      - frontend-campusdesk
 
-      - name: Install HelpBot dependencies
-        working-directory: helpbot-service
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Generate Build Summary
+        env:
+          CAMPUSDESK_BACKEND: ${{ needs.backend-campusdesk.result }}
+          HELPBOT_BACKEND: ${{ needs.backend-helpbot.result }}
+          CAMPUSDESK_FRONTEND: ${{ needs.frontend-campusdesk.result }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          SOURCE_BRANCH: ${{ github.event.pull_request.head.ref }}
+          TARGET_BRANCH: ${{ github.event.pull_request.base.ref }}
+          COMMIT_SHA: ${{ github.event.pull_request.merge_commit_sha }}
         run: |
-          python -m venv "$RUNNER_TEMP/helpbot-venv"
-          "$RUNNER_TEMP/helpbot-venv/bin/python" -m pip install -r requirements.txt
+          {
+            echo "# Release Candidate Build Report"
+            echo ""
+            echo "## Pull Request Details"
+            echo ""
+            echo "| Property | Value |"
+            echo "|---|---|"
+            echo "| PR | #${PR_NUMBER} |"
+            echo "| Title | ${PR_TITLE} |"
+            echo "| Source | ${SOURCE_BRANCH} |"
+            echo "| Target | ${TARGET_BRANCH} |"
+            echo "| Merge Commit | \`${COMMIT_SHA}\` |"
+            echo ""
+            echo "## Application Build Results"
+            echo ""
+            echo "| Application | Result |"
+            echo "|---|---|"
+            echo "| CampusDesk Backend | ${CAMPUSDESK_BACKEND} |"
+            echo "| HelpBot Backend | ${HELPBOT_BACKEND} |"
+            echo "| CampusDesk Frontend | ${CAMPUSDESK_FRONTEND} |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Test HelpBot backend
-        working-directory: helpbot-service
-        run: >-
-          "$RUNNER_TEMP/helpbot-venv/bin/python" -m pytest -v
+      - name: Verify Overall Build Status
+        env:
+          CAMPUSDESK_BACKEND: ${{ needs.backend-campusdesk.result }}
+          HELPBOT_BACKEND: ${{ needs.backend-helpbot.result }}
+          CAMPUSDESK_FRONTEND: ${{ needs.frontend-campusdesk.result }}
+        run: |
+          if [[ "$CAMPUSDESK_BACKEND" == "success" &&
+                "$HELPBOT_BACKEND" == "success" &&
+                "$CAMPUSDESK_FRONTEND" == "success" ]]; then
+            echo "All application builds passed."
+          else
+            echo "One or more application builds failed or were cancelled."
+            exit 1
+          fi
