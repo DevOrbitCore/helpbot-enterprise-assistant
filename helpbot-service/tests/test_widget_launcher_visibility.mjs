@@ -57,6 +57,22 @@ test("launcher renders initially visible without duplicate class attributes", ()
   assert.match(launcher, /aria-expanded="false"/);
   assert.match(launcher, /aria-hidden="false"/);
   assert.doesNotMatch(launcher, /\sinert(?:\s|>)/);
+
+  const openWidget = new HelpBotAssistantElement();
+  openWidget._isOpen = true;
+  openWidget.shadowRoot.querySelector = () => null;
+  openWidget._renderShell();
+
+  const openLauncher = openWidget.shadowRoot.innerHTML.match(
+    /<button\b(?=[^>]*class="hb-launcher)[^>]*>/
+  )?.[0];
+
+  assert.ok(openLauncher);
+  assert.equal((openLauncher.match(/\bclass=/g) || []).length, 1);
+  assert.match(openLauncher, /class="hb-launcher is-hidden"/);
+  assert.match(openLauncher, /aria-expanded="true"/);
+  assert.match(openLauncher, /aria-hidden="true"/);
+  assert.match(openLauncher, /\sinert(?:\s|>)/);
 });
 
 test("launcher follows open and closed widget state", () => {
