@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "personal-codebase-remote": {
+      "type": "http",
+      "url": "https://mcp.internal.example.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${MCP_AUTH_TOKEN}"
+      },
+      "tools": [
+        "search_code",
+        "read_code",
+        "analyze_code"
+      ]
+    }
+  }
+}
