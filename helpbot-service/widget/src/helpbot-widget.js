@@ -291,9 +291,11 @@ export class HelpBotAssistantElement extends HTMLElement {
 
       <button
         type="button"
-        class="hb-launcher"
+        class="hb-launcher ${this._isOpen ? "is-hidden" : ""}"
         data-action="toggle-open"
         aria-expanded="${this._isOpen ? "true" : "false"}"
+        aria-hidden="${this._isOpen ? "true" : "false"}"
+        ${this._isOpen ? "inert" : ""}
         aria-label="Open HelpBot AI assistant"
       >
         <svg class="hb-launcher-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -389,7 +391,16 @@ export class HelpBotAssistantElement extends HTMLElement {
     const panel = this.shadowRoot.querySelector(".hb-panel");
     const launcher = this.shadowRoot.querySelector('[data-action="toggle-open"]');
     if (panel) panel.hidden = !open;
-    if (launcher) launcher.setAttribute("aria-expanded", open ? "true" : "false");
+    if (launcher) {
+      launcher.classList.toggle("is-hidden", open);
+      launcher.setAttribute("aria-expanded", open ? "true" : "false");
+      launcher.setAttribute("aria-hidden", open ? "true" : "false");
+      if (open) {
+        launcher.setAttribute("inert", "");
+      } else {
+        launcher.removeAttribute("inert");
+      }
+    }
 
     if (open) {
       this._latestSnapshot = analyzeVisiblePage();
