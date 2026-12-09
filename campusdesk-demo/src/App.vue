@@ -202,16 +202,7 @@
         </div>
 
         <div ref="headerControlsRef" class="header-controls">
-          <span
-            class="status-badge"
-            :class="helpbotState.connected ? 'online' : 'offline'"
-            :title="helpbotState.reason"
-          >
-            <span class="status-dot" aria-hidden="true"></span>
-            <span class="status-badge-label">
-              {{ helpbotState.connected ? "HelpBot Active" : "HelpBot Offline" }}
-            </span>
-          </span>
+          
 
           <!-- Notifications Menu -->
           <div class="header-menu-anchor">
@@ -311,7 +302,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import {computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { PORTAL_ROUTES } from "./router/index.js";
 import { authStore } from "./services/authStore.js";
@@ -333,10 +324,6 @@ const tenantId = import.meta.env.VITE_TENANT_ID || "campusdesk-erp";
 const applicationId = import.meta.env.VITE_APPLICATION_ID || "campusdesk";
 const helpbotApiUrl = import.meta.env.VITE_HELPBOT_API_URL || "http://127.0.0.1:8200";
 
-const helpbotState = reactive({
-  connected: false,
-  reason: "Checking HelpBot service availability...",
-});
 
 const isPublicRoute = computed(() => Boolean(route.meta?.public));
 
@@ -435,12 +422,10 @@ onMounted(async () => {
   document.addEventListener("click", handleOutsideClick);
   document.addEventListener("keydown", handleGlobalKeydown);
 
-  const result = await initHelpBotWidget({
-    apiBaseUrl: helpbotApiUrl,
-    getContext: () => currentContext.value,
-  });
-  helpbotState.connected = result.connected;
-  helpbotState.reason = result.reason;
+await initHelpBotWidget({
+  apiBaseUrl: helpbotApiUrl,
+  getContext: () => currentContext.value,
+});
 });
 
 onBeforeUnmount(() => {
