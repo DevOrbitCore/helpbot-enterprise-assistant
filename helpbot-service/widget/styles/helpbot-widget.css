@@ -90,9 +90,18 @@
   cursor: pointer;
   box-shadow: var(--hb-shadow-launcher);
   transition:
+    opacity 180ms var(--hb-ease),
     transform 150ms var(--hb-ease),
     background-color 150ms var(--hb-ease),
-    box-shadow 150ms var(--hb-ease);
+    box-shadow 150ms var(--hb-ease),
+    visibility 180ms;
+}
+
+.hb-launcher.is-hidden {
+  opacity: 0;
+  transform: translateY(8px) scale(0.96);
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .hb-launcher-icon {
