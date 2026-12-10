@@ -235,7 +235,9 @@ pytest
 
 `.github/workflows/release-candidate-build.yml` runs only when a pull request targeting `release-candidate` is closed as merged. It checks out the latest `release-candidate` branch state, builds and tests the CampusDesk frontend, checks the CampusDesk backend Python sources, and runs the HelpBot backend test suite. Python backends have no separate production build command in this repository.
 
-The workflow uses Node.js 22 and Python 3.11, and runs these commands from the indicated directories:
+`.github/workflows/auto-merge-release-candidate.yml` enables GitHub auto-merge for non-draft pull requests targeting `release-candidate`. Auto-merge waits for the repository's configured merge requirements; require code-review approvals and status checks in branch protection or a ruleset, and enable **Allow auto-merge** in repository settings. The workflow does not bypass those requirements or run pull-request code.
+
+The release-candidate build workflow uses Node.js 22 and Python 3.11, and runs these commands from the indicated directories:
 
 | Directory | Commands |
 | --- | --- |
