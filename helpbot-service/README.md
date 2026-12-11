@@ -96,6 +96,124 @@ Restart `run_dev.py` (`Ctrl + C`, then run again) after editing `.env`.
 
 ---
 
+## Persistent GitHub Codebase Intelligence
+
+Codebase indexing is an optional HelpBot extension. It reads a configured GitHub branch,
+stores source chunks and project architecture in a separate SQLite index under
+`data/codebase_index/`, and retrieves code evidence during relevant chat questions. It does
+not replace the existing document/PDF ingestion, document retrieval, chat database, or AI
+provider. The code index remains local and persists across service restarts.
+
+### GitHub configuration
+
+Create a GitHub token with only the required repository access:
+
+- Open **GitHub Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
+- Select the resource owner and only the target repository; under **Repository permissions**, grant **Contents: Read-only** (Metadata access is included).
+- Use a **fine-grained token (recommended)** for repository-scoped read-only access.
+- **Classic token:** use the minimum `repo` scope needed for a private repository; classic tokens do not offer a read-only `repo` scope.
+
+Set these values in `helpbot-service/.env`; never commit the token:
+
+```dotenv
+GITHUB_OWNER=your-organization-or-user
+GITHUB_REPO=your-repository
+GITHUB_BRANCH=release-candidate
+GITHUB_TOKEN=your_read_only_token
+CODEBASE_SYNC_ENABLED=true
+CODEBASE_INDEX_PATH=./data/codebase_index
+CODEBASE_WEBHOOK_SECRET=
+```
+
+Public repositories can omit `GITHUB_TOKEN`; private repositories require a token authorized
+for the selected repository. `CODEBASE_SYNC_ENABLED` controls manual, startup, and webhook
+synchronization. Startup synchronization begins in a background worker only when enabled and
+the owner/repository are configured. Missing configuration leaves the ordinary chatbot
+available. GitHub API authentication, rate-limit, missing-repository, and network failures
+are reported in `/api/codebase/status` without exposing the token.
+
+The indexer accepts Python, JavaScript/TypeScript, JSX/TSX, HTML, CSS, JSON, YAML, TOML, SQL,
+Markdown, and text. It excludes generated/dependency/build directories, environment files,
+credential/private-key files, binary/unsupported files, minified files, and files over 1 MB.
+Common credential values in source are redacted before local indexing. By default, search uses
+the local SQLite FTS5 index and does not transmit source or queries to an embedding service.
+For semantic vector retrieval, opt in with `CODEBASE_EMBEDDINGS_ENABLED=true` and a valid
+`HELPBOT_GEMINI_API_KEY`; redacted source chunks and sanitized queries are then sent to the
+configured Gemini embedding model, and vectors are persisted in the separate local SQLite
+index. Enable this before initial indexing where possible. If switched on later, missing
+vectors are generated on the next search.
+
+### Initial indexing and manual synchronization
+
+After starting HelpBot, a user with the `admin` role can request a sync.
+The development identity adapter is enabled by default; production deployments must replace
+it with verified server-side authentication before exposing management endpoints.
+
+Windows CMD:
+
+```bat
+curl.exe -X POST http://127.0.0.1:8200/api/codebase/sync -H "X-HelpBot-Tenant-Id: campusdesk-dev" -H "X-HelpBot-User-Id: codebase-admin" -H "X-HelpBot-User-Role: admin"
+```
+
+PowerShell:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8200/api/codebase/sync -Headers @{"X-HelpBot-Tenant-Id"="campusdesk-dev"; "X-HelpBot-User-Id"="codebase-admin"; "X-HelpBot-User-Role"="admin"}
+```
+
+The endpoint returns `202 Accepted`; the index is built asynchronously. Check progress:
+
+```text
+GET http://127.0.0.1:8200/api/codebase/status
+GET http://127.0.0.1:8200/api/codebase/structure
+GET http://127.0.0.1:8200/api/codebase/files
+GET http://127.0.0.1:8200/api/codebase/search?q=authentication
+```
+
+The status response reports the repository, branch, last indexed commit, sync state, errors,
+and indexed file/chunk counts. Structure, files, and search endpoints require an authenticated
+HelpBot identity. Source/file listings do not return credentials or raw file contents.
+
+### Incremental sync and GitHub push webhook
+
+Each sync reads the latest commit and repository tree, then compares Git blob SHAs against the
+last successfully indexed tree. It fetches only added/modified eligible files, drops deleted
+files and their FTS chunks, recognizes same-SHA renames where possible, and commits updated
+chunks, architecture memory, and the new commit SHA in one SQLite transaction. If a sync
+fails, the previous successful commit/index remains available and a later sync can retry.
+Multiple webhook pushes are coalesced into a follow-up background pass; chat requests do not
+wait for the GitHub job.
+
+To enable webhook sync:
+
+1. Generate a long random webhook secret and set `CODEBASE_WEBHOOK_SECRET` in `.env`.
+2. Restart HelpBot and expose the service over HTTPS through your normal reverse proxy.
+3. In the GitHub repository, add a webhook targeting `https://your-host/api/codebase/webhook`.
+4. Choose **application/json**, enter the same secret, and subscribe to **push** events.
+
+The endpoint verifies GitHub's `X-Hub-Signature-256` HMAC before parsing the event, ignores
+non-push events and pushes to other branches, and returns quickly after queuing work. Do not
+expose the development identity adapter or this service directly to an untrusted network.
+
+### Troubleshooting and tests
+
+- **Not configured:** set `GITHUB_OWNER` and `GITHUB_REPO`; the sync endpoint will otherwise remain unavailable.
+- **401/403:** verify the token has read access to that exact repository and that it is not expired; repeated API rate-limit errors are shown in status.
+- **404:** check owner, repository, branch spelling, and token access (GitHub may conceal private repositories as 404).
+- **Sync error:** inspect `last_error` in `/api/codebase/status`, correct connectivity/configuration, then request sync again.
+- **Webhook 401:** verify the webhook secret and signature; GitHub signs the exact raw request body.
+- **No code result:** check the indexed file list and ensure the relevant file type is supported and below the size limit.
+
+Run the backend suite from `helpbot-service/`:
+
+```bash
+python -m pytest -v
+```
+
+Focused codebase tests also run with `python -m pytest -v tests/test_codebase_intelligence.py`.
+
+---
+
 ## Supported Baseline Document Formats
 
 - **Supported:** `.pdf`, `.docx`, `.md`, `.html`/`.htm`, `.txt`, `.vtt`, `.srt`
