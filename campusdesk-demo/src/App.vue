@@ -1,3 +1,4 @@
+
 <template>
   <router-view v-if="isPublicRoute" />
 
@@ -55,6 +56,7 @@
                 <rect x="14" y="12" width="7" height="9" rx="1" />
                 <rect x="3" y="16" width="7" height="5" rx="1" />
               </svg>
+
               <!-- My Profile -->
               <svg
                 v-else-if="item.meta.module_id === 'profile'"
@@ -70,6 +72,7 @@
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                 <circle cx="12" cy="7" r="4" />
               </svg>
+
               <!-- User Management -->
               <svg
                 v-else-if="item.meta.module_id === 'user-management'"
@@ -87,6 +90,7 @@
                 <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
                 <path d="M16 3.13a4 4 0 0 1 0 7.75" />
               </svg>
+
               <!-- Profile Approvals -->
               <svg
                 v-else-if="item.meta.module_id === 'profile-approvals'"
@@ -102,6 +106,7 @@
                 <path d="M9 11l3 3L22 4" />
                 <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
               </svg>
+
               <!-- Courses -->
               <svg
                 v-else-if="item.meta.module_id === 'courses'"
@@ -117,6 +122,7 @@
                 <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
                 <path d="M6 12v5c3 3 9 3 12 0v-5" />
               </svg>
+
               <!-- Academic Library -->
               <svg
                 v-else-if="item.meta.module_id === 'library'"
@@ -132,6 +138,7 @@
                 <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
                 <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
               </svg>
+
               <!-- Fee Information -->
               <svg
                 v-else-if="item.meta.module_id === 'fees'"
@@ -147,6 +154,7 @@
                 <rect x="2" y="5" width="20" height="14" rx="2" />
                 <path d="M2 10h20" />
               </svg>
+
               <!-- Online Exams -->
               <svg
                 v-else
@@ -164,6 +172,7 @@
                 <line x1="16" y1="13" x2="8" y2="13" />
                 <line x1="16" y1="17" x2="8" y2="17" />
               </svg>
+
               <span class="nav-link-text">
                 <span class="nav-link-title">{{ item.meta.page_title }}</span>
                 <small>{{ item.meta.nav_subtitle }}</small>
@@ -195,6 +204,7 @@
               <line x1="3" y1="18" x2="21" y2="18" />
             </svg>
           </button>
+
           <div class="header-meta">
             <span class="header-breadcrumb">CampusDesk ERP / {{ currentContext.page_title }}</span>
             <h2>{{ currentContext.page_title }}</h2>
@@ -202,16 +212,6 @@
         </div>
 
         <div ref="headerControlsRef" class="header-controls">
-          <span
-            class="status-badge"
-            :class="helpbotState.connected ? 'online' : 'offline'"
-            :title="helpbotState.reason"
-          >
-            <span class="status-dot" aria-hidden="true"></span>
-            <span class="status-badge-label">
-              {{ helpbotState.connected ? "HelpBot Active" : "HelpBot Offline" }}
-            </span>
-          </span>
 
           <!-- Notifications Menu -->
           <div class="header-menu-anchor">
@@ -226,6 +226,7 @@
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
                 <path d="M13.73 21a2 2 0 0 1-3.46 0" />
               </svg>
+
               <span v-if="authStore.notifications.length" class="notif-count">
                 {{ authStore.notifications.length }}
               </span>
@@ -236,9 +237,11 @@
                 <span>Notifications</span>
                 <span class="erp-badge erp-badge-neutral">{{ authStore.notifications.length }}</span>
               </div>
+
               <div v-if="!authStore.notifications.length" class="popover-empty">
                 You're all caught up. No pending alerts.
               </div>
+
               <ul v-else class="popover-list">
                 <li v-for="n in authStore.notifications" :key="n.id">
                   <button type="button" class="notif-item-btn" @click="goToNotification(n.route)">
@@ -263,10 +266,12 @@
               @click="toggleProfileMenu"
             >
               <span class="user-avatar" aria-hidden="true">{{ userInitials }}</span>
+
               <span class="user-menu-meta">
                 <span class="user-menu-name">{{ authStore.user?.full_name || "Account" }}</span>
                 <span class="user-menu-role">{{ roleLabel }}</span>
               </span>
+
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="6 9 12 15 18 9" />
               </svg>
@@ -277,6 +282,7 @@
                 <span>{{ authStore.user?.username || "Account" }}</span>
                 <span class="erp-badge erp-badge-info">{{ roleLabel }}</span>
               </div>
+
               <div class="popover-list">
                 <router-link class="popover-action-btn" to="/profile" role="menuitem" @click="showProfileMenu = false">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -285,6 +291,7 @@
                   </svg>
                   <span>My Profile</span>
                 </router-link>
+
                 <button type="button" class="popover-action-btn danger" role="menuitem" @click="handleLogout">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -311,10 +318,11 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { PORTAL_ROUTES } from "./router/index.js";
 import { authStore } from "./services/authStore.js";
+
 import {
   buildSafeHostContext,
   destroyHelpBotWidget,
@@ -333,38 +341,50 @@ const helpbotInitialized = ref(false);
 
 const tenantId = import.meta.env.VITE_TENANT_ID || "campusdesk-erp";
 const applicationId = import.meta.env.VITE_APPLICATION_ID || "campusdesk";
-const helpbotApiUrl = import.meta.env.VITE_HELPBOT_API_URL || "http://127.0.0.1:8200";
-
-const helpbotState = reactive({
-  connected: false,
-  reason: "HelpBot is disabled until sign-in.",
-});
+const helpbotApiUrl =
+  import.meta.env.VITE_HELPBOT_API_URL || "http://127.0.0.1:8200";
 
 const isPublicRoute = computed(() => Boolean(route.meta?.public));
-const canUseHelpBot = computed(() => authStore.isAuthenticated && !isPublicRoute.value);
+const canUseHelpBot = computed(
+  () => authStore.isAuthenticated && !isPublicRoute.value
+);
 
 const roleLabel = computed(() => {
   const r = authStore.user?.role;
+
   if (r === "hod") return "HOD";
   if (r === "professor") return "Professor";
   if (r === "student") return "Student";
+
   return "Guest";
 });
 
 const userInitials = computed(() => {
-  const name = (authStore.user?.full_name || authStore.user?.username || "U").trim();
+  const name = (
+    authStore.user?.full_name ||
+    authStore.user?.username ||
+    "U"
+  ).trim();
+
   const parts = name.split(/\s+/).filter(Boolean);
+
   if (parts.length >= 2) {
     return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
   }
+
   return name.slice(0, 2).toUpperCase();
 });
 
 const visibleNavItems = computed(() => {
   const role = authStore.user?.role;
+
   if (!role) return [];
+
   return PORTAL_ROUTES.filter(
-    (r) => r.meta?.nav && Array.isArray(r.meta.roles) && r.meta.roles.includes(role)
+    (r) =>
+      r.meta?.nav &&
+      Array.isArray(r.meta.roles) &&
+      r.meta.roles.includes(role)
   );
 });
 
@@ -372,7 +392,9 @@ const currentContext = computed(() =>
   buildSafeHostContext({
     tenant_id: tenantId,
     application_id: applicationId,
-    user_id: authStore.user ? `${authStore.user.role}-${authStore.user.id}` : "anonymous",
+    user_id: authStore.user
+      ? `${authStore.user.role}-${authStore.user.id}`
+      : "anonymous",
     role: authStore.user?.role || "guest",
     module_id: route.meta?.module_id || "general",
     screen_id: route.meta?.screen_id || "home",
@@ -382,11 +404,17 @@ const currentContext = computed(() =>
   })
 );
 
+const helpbotState = ref({
+  connected: false,
+  reason: "HelpBot is disabled until sign-in.",
+});
+
 function teardownHelpBot(reason = "HelpBot is disabled until sign-in.") {
   destroyHelpBotWidget();
+
   helpbotInitialized.value = false;
-  helpbotState.connected = false;
-  helpbotState.reason = reason;
+  helpbotState.value.connected = false;
+  helpbotState.value.reason = reason;
 }
 
 async function syncHelpBotLifecycle() {
@@ -400,22 +428,24 @@ async function syncHelpBotLifecycle() {
     return;
   }
 
-  helpbotState.reason = "Checking HelpBot service availability...";
+  helpbotState.value.reason = "Checking HelpBot service availability...";
+
   const result = await initHelpBotWidget({
     apiBaseUrl: helpbotApiUrl,
     getContext: () => currentContext.value,
     isAuthenticated: true,
   });
 
-  // Guard in case the user logged out while /api/widget-config was in flight.
+  // Guard in case the user logged out while the API request was in progress.
   if (!canUseHelpBot.value) {
     teardownHelpBot();
     return;
   }
 
   helpbotInitialized.value = result.connected;
-  helpbotState.connected = result.connected;
-  helpbotState.reason = result.reason;
+  helpbotState.value.connected = result.connected;
+  helpbotState.value.reason = result.reason;
+
   if (result.connected) {
     notifyHelpBotContextChanged();
   }
@@ -424,6 +454,7 @@ async function syncHelpBotLifecycle() {
 function toggleNotifications() {
   showNotifications.value = !showNotifications.value;
   showProfileMenu.value = false;
+
   if (showNotifications.value) {
     authStore.refreshNotifications();
   }
@@ -436,20 +467,26 @@ function toggleProfileMenu() {
 
 function goToNotification(targetRoute) {
   showNotifications.value = false;
-  if (targetRoute) router.push(targetRoute);
+
+  if (targetRoute) {
+    router.push(targetRoute);
+  }
 }
 
 async function handleLogout() {
   showProfileMenu.value = false;
   showNotifications.value = false;
   mobileNavOpen.value = false;
+
   teardownHelpBot("Signed out — HelpBot disabled.");
+
   await authStore.logout();
   router.push("/login");
 }
 
 function handleOutsideClick(event) {
   if (!headerControlsRef.value) return;
+
   if (!headerControlsRef.value.contains(event.target)) {
     showNotifications.value = false;
     showProfileMenu.value = false;
@@ -464,6 +501,7 @@ function handleGlobalKeydown(event) {
   }
 }
 
+// Initialize or teardown HelpBot based on authentication and route access.
 watch(
   canUseHelpBot,
   () => {
@@ -472,26 +510,31 @@ watch(
   { immediate: true }
 );
 
+// Update HelpBot context when the current route or authenticated user changes.
 watch(
   () => [route.fullPath, authStore.user?.id, authStore.user?.role],
   () => {
     showNotifications.value = false;
     showProfileMenu.value = false;
     mobileNavOpen.value = false;
+
     if (canUseHelpBot.value && helpbotInitialized.value) {
       notifyHelpBotContextChanged();
     }
   }
 );
 
+// Register global event listeners after the component mounts.
 onMounted(() => {
   document.addEventListener("click", handleOutsideClick);
   document.addEventListener("keydown", handleGlobalKeydown);
 });
 
+// Clean up event listeners and HelpBot when the component is destroyed.
 onBeforeUnmount(() => {
   document.removeEventListener("click", handleOutsideClick);
   document.removeEventListener("keydown", handleGlobalKeydown);
+
   teardownHelpBot();
 });
 </script>
