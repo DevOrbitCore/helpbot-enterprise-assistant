@@ -1,0 +1,81 @@
+
+name: Automatically Assign PBI Number
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  assign-pbi:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - name: Generate and assign PBI number
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+        run: |
+          set -e
+
+          COUNTER_FILE=".github/issue-pbi-counter.txt"
+          PBI_ID=""
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Retry if another issue is being assigned a number simultaneously.
+          for attempt in $(seq 1 10); do
+
+            git fetch origin "$BRANCH"
+            git reset --hard "origin/$BRANCH"
+
+            mkdir -p .github
+
+            if [ ! -f "$COUNTER_FILE" ]; then
+              echo "1000" > "$COUNTER_FILE"
+            fi
+
+            LAST_NUMBER=$(tr -d '[:space:]' < "$COUNTER_FILE")
+            NEXT_NUMBER=$((LAST_NUMBER + 1))
+
+            PBI_ID=$(printf "PBI%04d" "$NEXT_NUMBER")
+
+            echo "$NEXT_NUMBER" > "$COUNTER_FILE"
+
+            git add "$COUNTER_FILE"
+            git commit -m "chore: allocate $PBI_ID to issue #$ISSUE_NUMBER"
+
+            # Only one concurrent update can successfully push.
+            if git push origin "HEAD:$BRANCH"; then
+              echo "Successfully allocated $PBI_ID"
+              break
+            fi
+
+            PBI_ID=""
+            echo "Push conflict. Retrying..."
+            sleep "$attempt"
+          done
+
+          if [ -z "$PBI_ID" ]; then
+            echo "Failed to allocate a unique PBI number."
+            exit 1
+          fi
+
+          # Update the original issue title.
+          gh issue edit "$ISSUE_NUMBER" \
+            --title "[$PBI_ID] $ISSUE_TITLE"
+
+          echo "Assigned $PBI_ID to issue #$ISSUE_NUMBER"
