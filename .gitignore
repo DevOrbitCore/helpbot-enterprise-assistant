@@ -43,3 +43,8 @@ Thumbs.db
 .vscode/*
 !.vscode/mcp.json
 .idea/
+
+
+#Ignore database file
+.db
+*.db
