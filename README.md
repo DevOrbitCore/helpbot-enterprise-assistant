@@ -14,6 +14,10 @@ CampusDesk runs as **three independent local services**. All three must be runni
 | **CampusDesk ERP Backend** | `campusdesk-demo/backend/` | `8100` | FastAPI + SQLite (`PRAGMA foreign_keys = ON`), SQL migrations, PBKDF2-SHA256 password hashing, bearer session revocation, RBAC, and all academic workflows. |
 | **HelpBot AI Service** | `helpbot-service/` | `8200` | Independent FastAPI + Shadow DOM Web Component (`<helpbot-assistant>`) with dynamic DOM page analysis, multi-page workflow continuity, and Gemini API Q&A. |
 
+HelpBot also supports optional persistent GitHub codebase indexing, with separate storage and
+incremental synchronization. See [`helpbot-service/README.md`](helpbot-service/README.md#persistent-github-codebase-intelligence)
+for GitHub setup, manual sync, webhook configuration, API endpoints, and troubleshooting.
+
 ---
 
 ## Project Folder Structure
@@ -231,7 +235,9 @@ pytest
 
 `.github/workflows/release-candidate-build.yml` runs only when a pull request targeting `release-candidate` is closed as merged. It checks out the latest `release-candidate` branch state, builds and tests the CampusDesk frontend, checks the CampusDesk backend Python sources, and runs the HelpBot backend test suite. Python backends have no separate production build command in this repository.
 
-The workflow uses Node.js 22 and Python 3.11, and runs these commands from the indicated directories:
+`.github/workflows/auto-merge-release-candidate.yml` enables GitHub auto-merge for non-draft pull requests targeting `release-candidate`. Auto-merge waits for the repository's configured merge requirements; require code-review approvals and status checks in branch protection or a ruleset, and enable **Allow auto-merge** in repository settings. The workflow does not bypass those requirements or run pull-request code.
+
+The release-candidate build workflow uses Node.js 22 and Python 3.11, and runs these commands from the indicated directories:
 
 | Directory | Commands |
 | --- | --- |

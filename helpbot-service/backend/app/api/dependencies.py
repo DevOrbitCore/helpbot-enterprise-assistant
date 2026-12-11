@@ -8,6 +8,7 @@ from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
 from app.adapters.identity import AuthenticatedActor, IdentityAdapter
+from app.codebase_intelligence.code_retriever import CodebaseRetriever
 from app.core.config import Settings
 from app.database.session import DatabaseManager
 from app.providers.base import AIProvider
@@ -56,11 +57,18 @@ def enforce_upload_rate_limit(
 
 
 def get_chat_service(
+    request: Request,
     session: Session = Depends(get_db_session),
     retriever: KnowledgeRetriever = Depends(get_retriever),
     ai_provider: AIProvider = Depends(get_ai_provider),
 ) -> ChatService:
-    return ChatService(session=session, retriever=retriever, ai_provider=ai_provider)
+    codebase_retriever = CodebaseRetriever(request.app.state.codebase_service)
+    return ChatService(
+        session=session,
+        retriever=retriever,
+        ai_provider=ai_provider,
+        codebase_retriever=codebase_retriever,
+    )
 
 
 def get_knowledge_service(

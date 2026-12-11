@@ -6,8 +6,24 @@ from app.providers.base import AIProvider, ProviderStatus
 from app.schemas.contracts import HostContext, RetrievedEvidence
 
 _ROLE_RESTRICTED_KEYWORDS: dict[str, set[str]] = {
-    "student": {"delete user", "create user", "approve profile", "reject profile", "assign fee", "create exam", "upload pdf", "upload book", "create course"},
-    "professor": {"delete user", "create user", "approve profile", "reject profile", "reopen profile"},
+    "student": {
+        "delete user",
+        "create user",
+        "approve profile",
+        "reject profile",
+        "assign fee",
+        "create exam",
+        "upload pdf",
+        "upload book",
+        "create course",
+    },
+    "professor": {
+        "delete user",
+        "create user",
+        "approve profile",
+        "reject profile",
+        "reopen profile",
+    },
 }
 
 
@@ -47,8 +63,16 @@ class MockAIProvider(AIProvider):
         parts: list[str] = []
         if evidence:
             top = evidence[0]
-            location = top.page_or_section or top.timestamp_range or "document"
-            parts.append(f"Based on '{top.title}' ({top.file_name}, {location}): {top.excerpt}")
+            if top.source_type == "code":
+                location = f"{top.file_path or top.file_name}:{top.start_line or '?'}"
+                if top.end_line and top.end_line != top.start_line:
+                    location += f"-{top.end_line}"
+                symbol = top.function_name or top.class_name
+                label = f" ({symbol})" if symbol else ""
+                parts.append(f"Based on source `{location}`{label}:\n{top.excerpt}")
+            else:
+                location = top.page_or_section or top.timestamp_range or "document"
+                parts.append(f"Based on '{top.title}' ({top.file_name}, {location}): {top.excerpt}")
 
         snap = context.page_snapshot
         if snap is not None:
@@ -57,9 +81,7 @@ class MockAIProvider(AIProvider):
             if snap.workflow_state:
                 summary_bits.append(f"Current status: {snap.workflow_state}.")
             if snap.fields:
-                labels = ", ".join(
-                    f"{f.label}{'*' if f.required else ''}" for f in snap.fields[:8]
-                )
+                labels = ", ".join(f"{f.label}{'*' if f.required else ''}" for f in snap.fields[:8])
                 summary_bits.append(f"Visible form fields: {labels}.")
             if snap.actions:
                 summary_bits.append("Available actions here: " + ", ".join(snap.actions[:8]) + ".")

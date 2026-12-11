@@ -62,6 +62,13 @@ class RetrievedEvidence(BaseModel):
     screen_id: str
     source_uri: str = ""
     source_type: str = "document"
+    file_path: str | None = None
+    function_name: str | None = None
+    class_name: str | None = None
+    start_line: int | None = None
+    end_line: int | None = None
+    commit_sha: str | None = None
+    file_sha: str | None = None
 
 
 class ChatRequest(BaseModel):

@@ -9,6 +9,11 @@ __pycache__/
 *.egg-info/
 .venv/
 venv/
+
+.venvCD/
+venvCD/
+.venvBOT/
+venvbot/
 .pytest_cache/
 .ruff_cache/
 
@@ -27,11 +32,19 @@ helpbot-service/data/conversations/*
 helpbot-service/data/logs/*
 !helpbot-service/data/logs/.gitkeep
 helpbot-service/data/embeddings/
+helpbot-service/data/codebase_index/
 *.faiss
 *.npy
 
 # OS / IDE
 .DS_Store
 Thumbs.db
-.vscode/
+!.vscode/
+.vscode/*
+!.vscode/mcp.json
 .idea/
+
+
+#Ignore database file
+.db
+*.db
