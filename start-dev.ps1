@@ -1,4 +1,3 @@
-
 $ErrorActionPreference = "Stop"
 
 # ==========================================
@@ -149,11 +148,11 @@ function Start-Service {
 
     Write-Host "Starting $Name..." -ForegroundColor Cyan
 
-    $CmdLine = "cd /d `"$Directory`" && $Command"
-
     $Process = Start-Process `
         -FilePath "cmd.exe" `
-        -ArgumentList "/k", $CmdLine `
+        -ArgumentList "/d", "/c", $Command `
+        -WorkingDirectory $Directory `
+        -NoNewWindow `
         -PassThru
 
     $script:Processes += $Process
