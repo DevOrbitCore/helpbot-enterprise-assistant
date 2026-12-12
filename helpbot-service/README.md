@@ -1,267 +1,765 @@
-# HelpBot Standalone Service
+# HelpBot — Standalone AI Support Assistant
 
-HelpBot is an independently runnable, embeddable AI support assistant service consisting of:
+HelpBot is an independently runnable, embeddable AI support assistant service. It provides a FastAPI backend, a browser-native Shadow DOM widget, document-based knowledge retrieval, AI-powered responses, and tenant/user-isolated conversation persistence.
 
-1. **FastAPI Backend (`backend/app/`)**: Knowledge document ingestion, deterministic keyword retrieval baseline, provider-agnostic AI answering (`google-genai` Gemini SDK + offline `MockAIProvider`), and tenant/user-isolated SQLite conversation persistence.
-2. **Embeddable Shadow DOM Widget (`widget/`)**: Browser-native `<helpbot-assistant>` Web Component served at `/widget/src/helpbot-widget.js`.
+HelpBot has **zero runtime dependency on CampusDesk or any other ERP application**. It can run independently or be embedded into any web application.
 
-HelpBot has **zero dependency on CampusDesk** and can be embedded into any web application.
+## Key Features
 
----
+- **Standalone FastAPI Backend:** Provides APIs for chat, document ingestion, retrieval, AI provider management, and codebase intelligence.
+- **Embeddable Shadow DOM Widget:** Browser-native `<helpbot-assistant>` Web Component that can be integrated into other applications.
+- **Document Knowledge Retrieval:** Supports PDF, DOCX, Markdown, HTML, TXT, VTT, and SRT documents.
+- **Provider-Agnostic AI:** Supports Google Gemini through the `google-genai` SDK and offline deterministic `MockAIProvider`.
+- **Conversation Persistence:** SQLite-based tenant and user-isolated conversation storage.
+- **GitHub Codebase Intelligence:** Optional extension that indexes a configured GitHub repository branch and retrieves relevant source-code evidence during conversations.
+- **Incremental Synchronization:** Updates the local codebase index using Git blob SHA comparisons.
+- **Optional Semantic Retrieval:** Supports Gemini embeddings alongside local SQLite FTS5 search.
+- **GitHub Webhook Synchronization:** Supports authenticated GitHub push webhooks for automatic index updates.
 
-## Project Folder Structure
+## Architecture Overview
 
-Verify you are inside the `helpbot-service/` directory before running any setup or server commands.
+HelpBot consists of two primary components and an optional codebase indexing extension.
+
+| Component | Location | Responsibility |
+|---|---|---|
+| FastAPI Backend | `backend/app/` | APIs, document ingestion, retrieval, AI providers, and conversation persistence |
+| Embeddable Widget | `widget/` | Shadow DOM-based browser Web Component |
+| Development Scripts | `scripts/` | Local development server startup |
+| Automated Tests | `tests/` | Backend and codebase intelligence tests |
+| Codebase Index | `data/codebase_index/` | Separate persistent SQLite index for GitHub source code |
+
+### Project Folder Structure
+
+Verify that you are inside the `helpbot-service/` directory before running setup or server commands.
 
 ```text
-helpbot-service/                         <-- Service Root (e.g., D:\Projects\helpbot-enterprise-assistant\helpbot-service)
+helpbot-service/
+│
 ├── README.md
-├── .env.example                         <-- Copy this to .env before running
+├── .env.example
+├── .env
 ├── requirements.txt
+│
 ├── backend/
-│   └── app/                             <-- FastAPI application, ingestion, retrieval, AI providers, SQLite storage
+│   └── app/
+│       └── FastAPI application, ingestion, retrieval,
+│           AI providers, and SQLite storage
+│
 ├── widget/
 │   └── src/
-│       └── helpbot-widget.js            <-- Shadow DOM Web Component (<helpbot-assistant>)
+│       └── helpbot-widget.js
+│
 ├── scripts/
-│   └── run_dev.py                       <-- Local development server entry point (Port 8200)
-└── tests/                               <-- Pytest automated test suite
+│   └── run_dev.py
+│
+├── tests/
+│   └── Automated backend and codebase tests
+│
+└── data/
+    └── codebase_index/
+        └── Local persistent codebase index
 ```
 
----
+The codebase index directory is created when codebase indexing is used.
 
 ## Prerequisites
 
-- **Python 3.10+** (Python 3.11 recommended) — Verify with `python --version` (or `python3 --version` on macOS/Linux)
-- **pip** — Verify with `pip --version`
-- **Google Gemini API Key** *(Optional)* — Required for live AI responses. You can run offline without a key using `MockAIProvider`.
+- Python 3.10 or later (Python 3.11 recommended).
+- pip.
+- Google Gemini API key (optional; required for live Gemini responses and Gemini embeddings).
+- GitHub fine-grained personal access token (optional; required for private repositories).
+- Internet connectivity when using GitHub synchronization or live AI services.
+
+Verify Python and pip:
+
+```bash
+python --version
+pip --version
+```
 
 ---
 
-## Step-by-Step Setup & Running Standalone
+## Quick Run — Developers and Testers
 
-Open a terminal and navigate into the `helpbot-service` folder.
+The repository provides a root-level `start-dev.ps1` launcher to simplify local development setup and startup.
 
-### Windows (Command Prompt / CMD)
+This is the recommended workflow for developers and testers who want to start the complete development environment without manually opening terminals and executing individual service commands.
 
-```bat
-cd helpbot-service
-python -m venv .venv
-.venv\Scripts\activate.bat
-copy .env.example .env
-pip install -r requirements.txt
-python scripts\run_dev.py
+### 1. Start the Complete Development Environment
+
+Open PowerShell in the repository root directory:
+
+```powershell
+.\start-dev.ps1
 ```
 
-### Windows (PowerShell)
+The launcher automatically handles initial setup and starts the development services in separate CMD windows.
+
+### 2. What Happens During the First Run?
+
+On the first execution, the launcher:
+
+1. Checks the required development tools.
+2. Creates the Python virtual environment for the CampusDesk ERP backend.
+3. Creates the Python virtual environment for HelpBot.
+4. Copies environment templates when configuration files are missing.
+5. Installs ERP backend dependencies.
+6. Installs HelpBot dependencies.
+7. Initializes the CampusDesk ERP database if it does not already exist.
+8. Installs frontend dependencies using the project's lockfile.
+9. Starts all development services.
+
+### 3. What Happens During Subsequent Runs?
+
+On subsequent executions:
+
+- Completed initial setup is skipped.
+- Python dependencies are not reinstalled.
+- Frontend dependencies are not reinstalled.
+- The existing ERP database is not reseeded.
+- All development services are started directly.
+
+The launcher uses the `.dev-setup-complete` marker file in the repository root to identify completed setup.
+
+### 4. Development Service URLs
+
+| Service | Local URL |
+|---|---|
+| CampusDesk ERP Frontend | http://127.0.0.1:5173 |
+| CampusDesk ERP Backend | http://127.0.0.1:8100 |
+| HelpBot AI Service | http://127.0.0.1:8200 |
+
+### 5. Running HelpBot Independently
+
+HelpBot does not require CampusDesk to be running.
+
+If you only want to develop or test HelpBot, start it independently from its service directory.
+
+Open a separate terminal:
 
 ```powershell
 cd helpbot-service
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-Copy-Item .env.example .env
-pip install -r requirements.txt
-python scripts\run_dev.py
+.\.venv\Scripts\python.exe scripts\run_dev.py
 ```
 
-### Linux / macOS
+This starts only the HelpBot service on:
+
+```text
+http://127.0.0.1:8200
+```
+
+### 6. Re-running Initial Setup
+
+If dependencies or environment setup need to be refreshed, delete the following marker file from the repository root:
+
+```text
+.dev-setup-complete
+```
+
+Then execute:
+
+```powershell
+.\start-dev.ps1
+```
+
+The launcher performs initial setup again.
+
+Existing environment files are preserved, and an existing ERP database is not reseeded.
+
+### Important Notes
+
+- Run `start-dev.ps1` from the repository root, not from `helpbot-service/`.
+- Keep the launcher and service terminals open while testing.
+- Use `Ctrl + C` in the launcher terminal to stop the launcher and its managed service processes.
+- The launcher starts the complete development environment. Use the independent startup command when testing only HelpBot.
+- Do not commit `.env`, `.env.local`, API keys, GitHub tokens, or local database files.
+
+---
+
+## Step-by-Step Local Setup — Standalone HelpBot
+
+Use this section when setting up or running HelpBot without the root-level project launcher.
+
+### 1. Navigate to the HelpBot Service Directory
 
 ```bash
 cd helpbot-service
-python3 -m venv .venv
-source .venv/bin/activate
-cp .env.example .env
-pip install -r requirements.txt
-python3 scripts/run_dev.py
 ```
 
-**Success Check:**
-- The server starts and listens on **`http://127.0.0.1:8200`** by default.
-- Verify the service status in your browser or with `curl` at `http://127.0.0.1:8200/api/ai/status`.
-- Verify the widget script is served at `http://127.0.0.1:8200/widget/src/helpbot-widget.js`.
+All subsequent commands in this section should be executed from this directory.
+
+### 2. Create a Virtual Environment
+
+**Windows CMD**
+
+```cmd
+python -m venv .venv
+```
+
+**Windows PowerShell**
+
+```powershell
+python -m venv .venv
+```
+
+**Linux / macOS**
+
+```bash
+python3 -m venv .venv
+```
+
+### 3. Activate the Virtual Environment
+
+**Windows CMD**
+
+```cmd
+.venv\Scripts\activate.bat
+```
+
+**Windows PowerShell**
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+If PowerShell blocks script execution, run:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+**Linux / macOS**
+
+```bash
+source .venv/bin/activate
+```
+
+### 4. Configure Environment Variables
+
+**Windows CMD**
+
+```cmd
+copy .env.example .env
+```
+
+**Windows PowerShell**
+
+```powershell
+Copy-Item .env.example .env
+```
+
+**Linux / macOS**
+
+```bash
+cp .env.example .env
+```
+
+If `.env` already exists, preserve it and update the required settings rather than overwriting your configuration.
+
+### 5. Install Dependencies
+
+```bash
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+### 6. Start the HelpBot Service
+
+```bash
+python scripts/run_dev.py
+```
+
+The development server listens on:
+
+```text
+http://127.0.0.1:8200
+```
+
+## Verify the Installation
+
+After starting the server, verify the following endpoints.
+
+| Endpoint | Purpose |
+|---|---|
+| `http://127.0.0.1:8200/api/ai/status` | Check AI provider readiness |
+| `http://127.0.0.1:8200/widget/src/helpbot-widget.js` | Verify widget JavaScript delivery |
+| `http://127.0.0.1:8200/api/codebase/status` | Check optional codebase indexing status |
+
+The codebase endpoint is relevant only when the codebase intelligence extension is configured.
 
 ---
 
-## Configuring `.env` & Running Without a Gemini API Key
+## AI Provider Configuration
 
-Open `helpbot-service/.env` in any text editor (e.g., `notepad .env` on Windows) and choose one of the following modes:
+HelpBot supports live Gemini responses and offline mock responses.
 
-| Mode | `.env` Setting | Behavior |
-| --- | --- | --- |
-| **Live Gemini AI** | `HELPBOT_GEMINI_API_KEY=<your_real_key>` | Connects to the Google Gemini API for live contextual answers. |
-| **Offline Mock Mode** | `HELPBOT_AI_PROVIDER=mock` | Uses `MockAIProvider` for deterministic offline testing of grounded retrieval and chat persistence (no API key required). |
-| **Unconfigured Startup** | Leave `HELPBOT_GEMINI_API_KEY` as placeholder | Starts gracefully without crashing; `GET /api/ai/status` returns `"ready": false`. |
+Open `helpbot-service/.env` and configure one of the following modes.
 
-Restart `run_dev.py` (`Ctrl + C`, then run again) after editing `.env`.
+### Mode 1: Live Gemini AI
+
+```env
+HELPBOT_GEMINI_API_KEY=your_real_gemini_api_key
+```
+
+Use a valid Gemini API key to enable live AI responses.
+
+### Mode 2: Offline Mock Mode
+
+```env
+HELPBOT_AI_PROVIDER=mock
+```
+
+Mock mode provides deterministic offline responses for testing retrieval and conversation persistence. No Gemini API key is required.
+
+### Mode 3: Unconfigured Startup
+
+Leave the Gemini API key unset or at its placeholder value.
+
+The service can start without a configured live AI provider. The AI status endpoint reports:
+
+```json
+{
+  "ready": false
+}
+```
+
+Restart the service after changing `.env`.
 
 ---
 
-## Persistent GitHub Codebase Intelligence
+## Embedding HelpBot into Another Application
 
-Codebase indexing is an optional HelpBot extension. It reads a configured GitHub branch,
-stores source chunks and project architecture in a separate SQLite index under
-`data/codebase_index/`, and retrieves code evidence during relevant chat questions. It does
-not replace the existing document/PDF ingestion, document retrieval, chat database, or AI
-provider. The code index remains local and persists across service restarts.
+HelpBot can be embedded into any application that can load JavaScript and communicate with the HelpBot API.
 
-### GitHub configuration
+The widget is served from:
 
-Create a GitHub token with only the required repository access:
+```text
+http://127.0.0.1:8200/widget/src/helpbot-widget.js
+```
 
-- Open **GitHub Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
-- Select the resource owner and only the target repository; under **Repository permissions**, grant **Contents: Read-only** (Metadata access is included).
-- Use a **fine-grained token (recommended)** for repository-scoped read-only access.
-- **Classic token:** use the minimum `repo` scope needed for a private repository; classic tokens do not offer a read-only `repo` scope.
+Add the widget script and custom element to the host application's page:
 
-Set these values in `helpbot-service/.env`; never commit the token:
+```html
+<script src="http://127.0.0.1:8200/widget/src/helpbot-widget.js"></script>
 
-```dotenv
-GITHUB_OWNER=your-organization-or-user
-GITHUB_REPO=your-repository
+<helpbot-assistant></helpbot-assistant>
+```
+
+Configure the widget's API connection according to the supported configuration in `widget/src/helpbot-widget.js`.
+
+### Integration Considerations
+
+- Configure the correct HelpBot API base URL for the target environment.
+- Ensure the host application's origin is permitted by the backend's CORS configuration.
+- Supply a verified tenant and user identity through the application's approved authentication integration.
+- Do not rely on development identity headers for production authentication.
+- Use HTTPS for production deployments.
+
+The widget uses Shadow DOM to isolate its internal UI and styles from the host application's page.
+
+---
+
+## Optional Extension: Persistent GitHub Codebase Intelligence
+
+Codebase Intelligence is an optional HelpBot extension. It indexes a configured GitHub repository branch and stores source-code chunks and project architecture information in a separate local SQLite database.
+
+It supplements the existing document ingestion and retrieval system. It does not replace:
+
+- PDF and document ingestion.
+- Existing knowledge retrieval.
+- Conversation persistence.
+- AI provider configuration.
+
+The codebase index remains local and persists across HelpBot restarts.
+
+### 1. Create a GitHub Fine-Grained Token
+
+1. Open GitHub Settings.
+2. Navigate to Developer settings.
+3. Open Personal access tokens → Fine-grained tokens.
+4. Generate a new token.
+5. Select the repository owner.
+6. Restrict access to the required repository.
+7. Grant **Contents: Read-only** permission.
+8. Generate and securely store the token.
+
+For private repositories, the token must be authorized to access the selected repository.
+
+Public repositories can be indexed without a token, subject to GitHub API rate limits.
+
+### 2. Configure GitHub Environment Variables
+
+Add the following settings to `helpbot-service/.env`:
+
+```env
+GITHUB_OWNER=DevOrbitCoreTeam
+GITHUB_REPO=helpbot-enterprise-assistant
 GITHUB_BRANCH=release-candidate
 GITHUB_TOKEN=your_read_only_token
+
 CODEBASE_SYNC_ENABLED=true
 CODEBASE_INDEX_PATH=./data/codebase_index
 CODEBASE_WEBHOOK_SECRET=
 ```
 
-Public repositories can omit `GITHUB_TOKEN`; private repositories require a token authorized
-for the selected repository. `CODEBASE_SYNC_ENABLED` controls manual, startup, and webhook
-synchronization. Startup synchronization begins in a background worker only when enabled and
-the owner/repository are configured. Missing configuration leaves the ordinary chatbot
-available. GitHub API authentication, rate-limit, missing-repository, and network failures
-are reported in `/api/codebase/status` without exposing the token.
+Replace the repository owner, name, and branch if you want to index a different repository.
 
-The indexer accepts Python, JavaScript/TypeScript, JSX/TSX, HTML, CSS, JSON, YAML, TOML, SQL,
-Markdown, and text. It excludes generated/dependency/build directories, environment files,
-credential/private-key files, binary/unsupported files, minified files, and files over 1 MB.
-Common credential values in source are redacted before local indexing. By default, search uses
-the local SQLite FTS5 index and does not transmit source or queries to an embedding service.
-For semantic vector retrieval, opt in with `CODEBASE_EMBEDDINGS_ENABLED=true` and a valid
-`HELPBOT_GEMINI_API_KEY`; redacted source chunks and sanitized queries are then sent to the
-configured Gemini embedding model, and vectors are persisted in the separate local SQLite
-index. Enable this before initial indexing where possible. If switched on later, missing
-vectors are generated on the next search.
+Never commit your GitHub token or `.env` file.
 
-### Initial indexing and manual synchronization
+### 3. Optional Semantic Embeddings
 
-After starting HelpBot, a user with the `admin` role can request a sync.
-The development identity adapter is enabled by default; production deployments must replace
-it with verified server-side authentication before exposing management endpoints.
+By default, codebase search uses the local SQLite FTS5 full-text search index.
 
-Windows CMD:
+To enable semantic vector retrieval, configure:
 
-```bat
+```env
+CODEBASE_EMBEDDINGS_ENABLED=true
+HELPBOT_GEMINI_API_KEY=your_real_gemini_api_key
+```
+
+When enabled, redacted source chunks and sanitized search queries are sent to the configured Gemini embedding model. Generated vectors are stored in the separate local SQLite index.
+
+Enable embeddings before the initial indexing where possible. If enabled later, missing vectors are generated during subsequent searches.
+
+### 4. Initial Indexing
+
+Start HelpBot:
+
+```bash
+python scripts/run_dev.py
+```
+
+The initial synchronization starts in a background worker when codebase synchronization is enabled and the repository owner and name are configured.
+
+Alternatively, an authenticated administrator can manually request synchronization.
+
+**Windows CMD**
+
+```cmd
 curl.exe -X POST http://127.0.0.1:8200/api/codebase/sync -H "X-HelpBot-Tenant-Id: campusdesk-dev" -H "X-HelpBot-User-Id: codebase-admin" -H "X-HelpBot-User-Role: admin"
 ```
 
-PowerShell:
+**Windows PowerShell**
 
 ```powershell
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8200/api/codebase/sync -Headers @{"X-HelpBot-Tenant-Id"="campusdesk-dev"; "X-HelpBot-User-Id"="codebase-admin"; "X-HelpBot-User-Role"="admin"}
+Invoke-RestMethod `
+  -Method Post `
+  -Uri "http://127.0.0.1:8200/api/codebase/sync" `
+  -Headers @{
+    "X-HelpBot-Tenant-Id" = "campusdesk-dev"
+    "X-HelpBot-User-Id" = "codebase-admin"
+    "X-HelpBot-User-Role" = "admin"
+  }
 ```
 
-The endpoint returns `202 Accepted`; the index is built asynchronously. Check progress:
+The endpoint returns `202 Accepted` when the synchronization job is queued. Indexing runs asynchronously.
+
+The development identity adapter is enabled by default. These example headers are for local development and testing only.
+
+### 5. Monitor Indexing
+
+Use the following endpoints to monitor synchronization and inspect the indexed repository.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/codebase/status` | Repository, branch, sync state, last indexed commit, errors, and index counts |
+| `GET /api/codebase/structure` | Indexed project architecture |
+| `GET /api/codebase/files` | Indexed file listing |
+| `GET /api/codebase/search?q=authentication` | Search indexed source code |
+
+Base URL:
 
 ```text
-GET http://127.0.0.1:8200/api/codebase/status
-GET http://127.0.0.1:8200/api/codebase/structure
-GET http://127.0.0.1:8200/api/codebase/files
-GET http://127.0.0.1:8200/api/codebase/search?q=authentication
+http://127.0.0.1:8200
 ```
 
-The status response reports the repository, branch, last indexed commit, sync state, errors,
-and indexed file/chunk counts. Structure, files, and search endpoints require an authenticated
-HelpBot identity. Source/file listings do not return credentials or raw file contents.
+Structure, file listing, and search endpoints require an authenticated HelpBot identity. File listings do not expose raw source contents or credentials.
 
-### Incremental sync and GitHub push webhook
+### Supported Source File Types
 
-Each sync reads the latest commit and repository tree, then compares Git blob SHAs against the
-last successfully indexed tree. It fetches only added/modified eligible files, drops deleted
-files and their FTS chunks, recognizes same-SHA renames where possible, and commits updated
-chunks, architecture memory, and the new commit SHA in one SQLite transaction. If a sync
-fails, the previous successful commit/index remains available and a later sync can retry.
-Multiple webhook pushes are coalesced into a follow-up background pass; chat requests do not
-wait for the GitHub job.
+The codebase indexer supports:
 
-To enable webhook sync:
+- Python
+- JavaScript and TypeScript
+- JSX and TSX
+- HTML and CSS
+- JSON and YAML
+- TOML
+- SQL
+- Markdown
+- Plain text
 
-1. Generate a long random webhook secret and set `CODEBASE_WEBHOOK_SECRET` in `.env`.
-2. Restart HelpBot and expose the service over HTTPS through your normal reverse proxy.
-3. In the GitHub repository, add a webhook targeting `https://your-host/api/codebase/webhook`.
-4. Choose **application/json**, enter the same secret, and subscribe to **push** events.
+The indexer excludes generated, dependency, and build directories; environment and credential files; private keys; binary and unsupported files; minified files; and files larger than 1 MB.
 
-The endpoint verifies GitHub's `X-Hub-Signature-256` HMAC before parsing the event, ignores
-non-push events and pushes to other branches, and returns quickly after queuing work. Do not
-expose the development identity adapter or this service directly to an untrusted network.
+Common credential values are redacted before local indexing.
 
-### Troubleshooting and tests
+## Incremental Synchronization
 
-- **Not configured:** set `GITHUB_OWNER` and `GITHUB_REPO`; the sync endpoint will otherwise remain unavailable.
-- **401/403:** verify the token has read access to that exact repository and that it is not expired; repeated API rate-limit errors are shown in status.
-- **404:** check owner, repository, branch spelling, and token access (GitHub may conceal private repositories as 404).
-- **Sync error:** inspect `last_error` in `/api/codebase/status`, correct connectivity/configuration, then request sync again.
-- **Webhook 401:** verify the webhook secret and signature; GitHub signs the exact raw request body.
-- **No code result:** check the indexed file list and ensure the relevant file type is supported and below the size limit.
+Each synchronization compares the latest GitHub repository tree against the previously indexed tree.
 
-Run the backend suite from `helpbot-service/`:
+The indexer:
 
-```bash
-python -m pytest -v
+1. Reads the latest repository commit and file tree.
+2. Compares Git blob SHAs with the last successfully indexed version.
+3. Fetches only added or modified eligible files.
+4. Removes deleted files and their associated FTS chunks.
+5. Recognizes same-SHA renames where possible.
+6. Updates source chunks and architecture information.
+7. Saves the new commit SHA in the same SQLite transaction.
+
+If synchronization fails, the previous successful index remains available. A subsequent synchronization can retry the update.
+
+Multiple webhook pushes are coalesced into a follow-up background synchronization pass. Chat requests do not wait for GitHub indexing jobs.
+
+## GitHub Push Webhook Synchronization
+
+GitHub webhooks can automatically trigger synchronization after a push.
+
+### 1. Configure a Webhook Secret
+
+Generate a long, random secret and configure it in `.env`:
+
+```env
+CODEBASE_WEBHOOK_SECRET=your_long_random_webhook_secret
 ```
 
-Focused codebase tests also run with `python -m pytest -v tests/test_codebase_intelligence.py`.
+Restart HelpBot after updating the environment variables.
 
----
+### 2. Configure the GitHub Webhook
 
-## Supported Baseline Document Formats
+In the GitHub repository:
 
-- **Supported:** `.pdf`, `.docx`, `.md`, `.html`/`.htm`, `.txt`, `.vtt`, `.srt`
-- **Not Implemented in Baseline:** Image ingestion (PNG/JPEG), semantic/vector search, video tutorial playback cards, and voice interaction are reserved for student assignments (see `../docs/feature-roadmap.md`).
+1. Open Settings → Webhooks.
+2. Select Add webhook.
+3. Set the payload URL to:
+
+```text
+https://your-host/api/codebase/webhook
+```
+
+4. Select `application/json`.
+5. Enter the same secret configured in `.env`.
+6. Subscribe to push events.
+7. Save the webhook.
+
+The webhook endpoint verifies GitHub's `X-Hub-Signature-256` HMAC against the raw request body. It ignores non-push events and pushes to other branches, then queues synchronization work.
+
+**Security:** Expose the webhook through HTTPS and do not expose the development identity adapter or management endpoints directly to untrusted networks.
 
 ---
 
 ## Running Automated Tests
 
-Ensure your `.venv` virtual environment is activated inside `helpbot-service/`, then run:
+Run tests from the `helpbot-service/` directory with the virtual environment activated.
+
+### Full Backend Test Suite
 
 ```bash
-cd helpbot-service
-pytest -v
+python -m pytest -v
+```
+
+### Focused Codebase Intelligence Tests
+
+```bash
+python -m pytest -v tests/test_codebase_intelligence.py
+```
+
+If pytest is not installed:
+
+```bash
+pip install -r requirements.txt
 ```
 
 ---
 
-## Troubleshooting & Common Issues
+## Supported Baseline Document Formats
 
-### 1. `The system cannot find the file specified` when copying `.env.example`
-- **Cause:** You ran `copy .env.example .env` from the parent repository root instead of inside `helpbot-service/`.
-- **Fix:** Run `cd helpbot-service` first, then run the copy command.
+| Format | Extension |
+|---|---|
+| PDF | `.pdf` |
+| Microsoft Word | `.docx` |
+| Markdown | `.md` |
+| HTML | `.html`, `.htm` |
+| Plain text | `.txt` |
+| WebVTT subtitles | `.vtt` |
+| SubRip subtitles | `.srt` |
 
-### 2. PowerShell blocks `.venv\Scripts\Activate.ps1` (`ExecutionPolicy` error)
-- **Cause:** Windows PowerShell restricts local script execution by default.
-- **Fix:** Either use **Command Prompt (`cmd`)** with `.venv\Scripts\activate.bat`, or allow scripts for the current PowerShell session:
-  ```powershell
-  Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-  .\.venv\Scripts\Activate.ps1
-  ```
+### Not Implemented in the Baseline
 
-### 3. `py -3.11` is not recognized on Windows
-- **Cause:** Python 3.11 is not installed via the Windows `py` launcher, or another Python 3.10+ version is your default.
-- **Fix:** Use `python -m venv .venv` instead of `py -3.11 -m venv .venv`.
+The following features are reserved for future student assignments, as documented in `../docs/feature-roadmap.md`:
 
-### 4. `GET /api/ai/status` returns `"ready": false`
-- **Cause:** `HELPBOT_GEMINI_API_KEY` is missing or still set to the placeholder value, and `HELPBOT_AI_PROVIDER` is not set to `mock`.
-- **Fix:** Add a valid Gemini API key to `helpbot-service/.env`, or set `HELPBOT_AI_PROVIDER=mock` for offline testing, then restart the server.
+- Image ingestion (PNG/JPEG).
+- Semantic/vector search for the baseline document retrieval pipeline.
+- Video tutorial playback cards.
+- Voice interaction.
 
-### 5. `Address already in use` on Port `8200`
-- **Cause:** Another instance of HelpBot (or another app) is already using port `8200`.
-- **Fix:** Close the existing terminal, or find and stop the process on Windows:
-  ```bat
-  netstat -ano | findstr :8200
-  taskkill /PID <PID_NUMBER> /F
-  ```
+**Note:** Optional Gemini-based semantic embeddings for GitHub Codebase Intelligence are separate from the baseline document retrieval pipeline.
 
-### 6. `pytest` is not recognized
-- **Cause:** The virtual environment is not activated, or `requirements.txt` was not installed inside `.venv`.
-- **Fix:** Activate `.venv` and run `pip install -r requirements.txt` before running `pytest -v`.
+---
+
+## Troubleshooting
+
+### 1. `.env.example` Cannot Be Found
+
+**Cause:** The command was executed from the repository root instead of `helpbot-service/`.
+
+**Fix:**
+
+```bash
+cd helpbot-service
+```
+
+Then copy the environment file:
+
+```cmd
+copy .env.example .env
+```
+
+### 2. PowerShell Blocks Virtual Environment Activation
+
+**Cause:** PowerShell execution policy prevents running the activation script.
+
+**Fix:**
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+Alternatively, use CMD:
+
+```cmd
+.venv\Scripts\activate.bat
+```
+
+### 3. `py -3.11` Is Not Recognized
+
+**Cause:** Python 3.11 is not installed through the Windows Python launcher.
+
+**Fix:** Use the installed Python version:
+
+```bash
+python -m venv .venv
+```
+
+Ensure it is Python 3.10 or later.
+
+### 4. AI Status Returns `ready: false`
+
+**Cause:** The Gemini API key is missing, invalid, or still set to its placeholder value, and mock mode is not configured.
+
+**Fix:** Either configure a valid Gemini API key:
+
+```env
+HELPBOT_GEMINI_API_KEY=your_real_gemini_api_key
+```
+
+Or use offline mode:
+
+```env
+HELPBOT_AI_PROVIDER=mock
+```
+
+Restart the service after changing `.env`.
+
+### 5. Port 8200 Is Already in Use
+
+**Cause:** Another HelpBot instance or application is using port 8200.
+
+**Fix — Windows:**
+
+```cmd
+netstat -ano | findstr :8200
+```
+
+Identify the process ID and stop it:
+
+```cmd
+taskkill /PID <PID_NUMBER> /F
+```
+
+### 6. `pytest` Is Not Recognized
+
+**Cause:** The virtual environment is not activated or test dependencies are missing.
+
+**Fix:**
+
+```bash
+python -m pip install -r requirements.txt
+python -m pytest -v
+```
+
+### 7. GitHub Synchronization Is Not Available
+
+**Cause:** GitHub repository configuration is missing or codebase synchronization is disabled.
+
+**Fix:** Verify the following settings:
+
+```env
+GITHUB_OWNER=your_owner
+GITHUB_REPO=your_repository
+GITHUB_BRANCH=release-candidate
+CODEBASE_SYNC_ENABLED=true
+```
+
+Restart HelpBot after updating `.env`.
+
+### 8. GitHub Returns 401 or 403
+
+**Cause:** The token is invalid, expired, or does not have access to the selected repository.
+
+**Fix:** Verify the token's repository selection and Contents: Read-only permission.
+
+### 9. GitHub Returns 404
+
+**Cause:** The owner, repository, or branch name is incorrect, or GitHub cannot expose the private repository to the supplied token.
+
+**Fix:** Check the repository configuration and token access.
+
+### 10. Codebase Search Returns No Results
+
+**Cause:** The relevant files may not have been indexed or may be excluded by the indexer's file filters.
+
+**Fix:**
+
+1. Check `/api/codebase/status`.
+2. Check `/api/codebase/files`.
+3. Confirm that the file extension is supported.
+4. Confirm that the file is below the size limit.
+5. Request another synchronization if needed.
+
+---
+
+## Security and Production Deployment
+
+Before deploying HelpBot to a production environment:
+
+- Replace the development identity adapter with verified server-side authentication.
+- Enforce tenant and user authorization on protected endpoints.
+- Never trust client-supplied identity headers as production authentication.
+- Keep API keys, GitHub tokens, and webhook secrets outside source control.
+- Use HTTPS for external communication.
+- Configure appropriate CORS origins.
+- Restrict access to codebase synchronization and management endpoints.
+- Review logging and error handling to ensure credentials are never exposed.
+- Use persistent storage and appropriate backup policies for SQLite data.
+
+## Independence and Integration
+
+HelpBot is a standalone service and can be deployed independently of any host application.
+
+CampusDesk is one possible integration environment, not a required dependency.
+
+Other ERP systems, CRM applications, internal portals, and web applications can integrate HelpBot through its API and embeddable Web Component.
+
+| Item | Value |
+|---|---|
+| Service Root | `helpbot-service/` |
+| Development Entry Point | `scripts/run_dev.py` |
+| Default Development URL | `http://127.0.0.1:8200` |
+| Widget Entry Point | `widget/src/helpbot-widget.js` |
+| AI Status Endpoint | `/api/ai/status` |
+| Optional Codebase Status | `/api/codebase/status` |
+
+**HelpBot is independently runnable, reusable, and embeddable across different applications.**
